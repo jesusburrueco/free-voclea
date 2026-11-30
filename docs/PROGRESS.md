@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-11-30 09:15
+- Tarea: backlog sin `[ ]`; se anade en Fase 4 "Calibracion por dispositivo" (SPEC.md 1: recordar que dispositivos ya estan calibrados, guardado por `deviceId`; faltaba), partida en 2. Hecha la 1/2.
+- Hecho: en src/calibration.ts almacen de calibraciones por dispositivo (`rememberCalibration`, `calibrationFor`, `isCalibrated`, `sanitizeCalibrations`, `loadCalibrations`/`saveCalibrations` en localStorage `calibraciones`); sin deviceId usa `default`; maximo 16 dispositivos, olvida el mas antiguo. 7 tests en test/calibration-store.test.ts. Sin cambios de UI, por eso sin e2e nuevo.
+- Verificacion: build, test (196), lint y e2e (29) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Calibracion por dispositivo (2/2): guardar al terminar, marcar dispositivos calibrados en el selector y aplicar al cambiar de entrada, e2e.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-11-27 09:15
 - Tarea: backlog sin `[ ]`; se anade y hace en Fase 1 "Pegajosidad completa" (SPEC.md 2 pide histeresis y tiempo minimo; el control solo movia la histeresis).
 - Hecho: `changeTimeMs` en src/audio/segmenter.ts escala el tiempo de cambio con la pegajosidad (0: 25 ms, 0,25 por defecto: 50 ms sin cambios, 1: 125 ms); el segmentador lo usa y `setOptions` lo aplica en caliente. 4 tests nuevos en test/segmenter.test.ts. Sin cambios de UI, por eso sin e2e nuevo.
