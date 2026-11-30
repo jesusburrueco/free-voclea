@@ -47,3 +47,81 @@ export function finishCalibration(frames: Record<CalibrationStep, CalibrationFra
   if (low === null || high === null || high <= low) return { thresholdDb, range: null };
   return { thresholdDb, range: { low: Math.max(0, low - 2), high: Math.min(127, high + 2) } };
 }
+
+/** Clave de localStorage de las calibraciones guardadas por dispositivo de entrada. */
+export const CALIBRATIONS_KEY = 'calibraciones';
+/** Maximo de dispositivos recordados; al superarlo se olvida el calibrado hace mas tiempo. */
+export const MAX_CALIBRATED_DEVICES = 16;
+/** Clave usada cuando no hay `deviceId` (entrada por defecto del sistema). */
+export const DEFAULT_DEVICE = 'default';
+
+export interface StoredCalibration extends CalibrationResult {
+  /** Marca de tiempo (ms) de la calibracion. */
+  at: number;
+}
+
+export type CalibrationStore = Record<string, StoredCalibration>;
+
+const deviceKey = (deviceId: string | undefined | null): string => (deviceId ? deviceId : DEFAULT_DEVICE);
+
+function sanitizeEntry(raw: unknown): StoredCalibration | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const th = r.thresholdDb;
+  const at = r.at;
+  if (typeof th !== 'number' || !Number.isFinite(th)) return null;
+  if (typeof at !== 'number' || !Number.isFinite(at) || at < 0) return null;
+  let range: CalibrationResult['range'] = null;
+  const rg = r.range;
+  if (typeof rg === 'object' && rg !== null) {
+    const { low, high } = rg as Record<string, unknown>;
+    if (Number.isInteger(low) && Number.isInteger(high) && (low as number) >= 0 && (high as number) <= 127 && (low as number) < (high as number)) {
+      range = { low: low as number, high: high as number };
+    }
+  }
+  return { thresholdDb: Math.min(-25, Math.max(-60, Math.round(th))), range, at };
+}
+
+/** Limpia lo leido del almacenamiento: descarta entradas invalidas y deja como mucho MAX_CALIBRATED_DEVICES. */
+export function sanitizeCalibrations(raw: unknown): CalibrationStore {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  const entries: [string, StoredCalibration][] = [];
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    const e = id ? sanitizeEntry(value) : null;
+    if (e) entries.push([id, e]);
+  }
+  entries.sort((a, b) => b[1].at - a[1].at);
+  return Object.fromEntries(entries.slice(0, MAX_CALIBRATED_DEVICES));
+}
+
+/** Devuelve un almacen nuevo con la calibracion del dispositivo guardada (sustituye la anterior). */
+export function rememberCalibration(store: CalibrationStore, deviceId: string | undefined | null, result: CalibrationResult, at: number): CalibrationStore {
+  return sanitizeCalibrations({ ...store, [deviceKey(deviceId)]: { ...result, at } });
+}
+
+/** Calibracion guardada para el dispositivo, o null si nunca se calibro. */
+export function calibrationFor(store: CalibrationStore, deviceId: string | undefined | null): StoredCalibration | null {
+  const key = deviceKey(deviceId);
+  return Object.prototype.hasOwnProperty.call(store, key) ? (store[key] ?? null) : null;
+}
+
+/** Si el dispositivo ya tiene calibracion guardada. */
+export function isCalibrated(store: CalibrationStore, deviceId: string | undefined | null): boolean {
+  return calibrationFor(store, deviceId) !== null;
+}
+
+export function loadCalibrations(): CalibrationStore {
+  try {
+    return sanitizeCalibrations(JSON.parse(localStorage.getItem(CALIBRATIONS_KEY) ?? 'null'));
+  } catch {
+    return {};
+  }
+}
+
+export function saveCalibrations(store: CalibrationStore): void {
+  try {
+    localStorage.setItem(CALIBRATIONS_KEY, JSON.stringify(store));
+  } catch {
+    /* sin almacenamiento: no se recuerda */
+  }
+}
