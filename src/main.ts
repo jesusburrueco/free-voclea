@@ -7,6 +7,7 @@ import { SCALES, getScale } from './scales';
 import { suggestKey } from './key';
 import { loadSettings, saveSettings, type AppSettings } from './settings';
 import { mountSetup } from './ui/setup';
+import { calibrationFor, deviceOptionLabel, isCalibrated, loadCalibrations, rememberCalibration, saveCalibrations, type CalibrationResult } from './calibration';
 import { mountTriggers } from './ui/triggers';
 import { mountChordSuggest } from './ui/chord-suggest-panel';
 import { mountOutputPanel, type PanelState } from './ui/output-panel';
@@ -185,13 +186,20 @@ if (app) {
     applyPanel,
   );
   cc.setConfig(panel.state().cc);
+  let calibrations = loadCalibrations();
+  const applyCalibration = (r: CalibrationResult): void => {
+    settings = { ...settings, thresholdDb: r.thresholdDb };
+    saveSettings(settings);
+    engine?.setThreshold(r.thresholdDb);
+    if (r.range) panel.setRange(r.range.low, r.range.high);
+  };
   const setup = mountSetup(app.querySelector<HTMLElement>('#ajustes-perfiles') as HTMLElement, {
     active: () => engine !== null,
     onCalibrated: (r) => {
-      settings = { ...settings, thresholdDb: r.thresholdDb };
-      saveSettings(settings);
-      engine?.setThreshold(r.thresholdDb);
-      if (r.range) panel.setRange(r.range.low, r.range.high);
+      applyCalibration(r);
+      calibrations = rememberCalibration(calibrations, select?.value, r, Date.now());
+      saveCalibrations(calibrations);
+      void refreshDevices();
     },
   });
   const triggers = mountTriggers(app.querySelector<HTMLElement>('#triggers') as HTMLElement, { engine: () => engine, midi: () => midi, pads: app.querySelector<HTMLElement>('#pads') as HTMLElement });
@@ -360,8 +368,8 @@ if (app) {
     if (!select || !navigator.mediaDevices?.enumerateDevices) return;
     const devices = toInputDevices(await navigator.mediaDevices.enumerateDevices());
     const wanted = resolveDeviceId(select.value || readSaved(), devices);
-    select.replaceChildren(new Option('Predeterminada', ''));
-    for (const d of devices) select.add(new Option(d.label, d.id));
+    select.replaceChildren(new Option(deviceOptionLabel('Predeterminada', isCalibrated(calibrations, '')), ''));
+    for (const d of devices) select.add(new Option(deviceOptionLabel(d.label, isCalibrated(calibrations, d.id)), d.id));
     select.value = wanted ?? '';
   };
   void refreshDevices();
@@ -372,6 +380,8 @@ if (app) {
     } catch {
       /* sin almacenamiento: no se recuerda */
     }
+    const saved = calibrationFor(calibrations, select.value);
+    if (saved) applyCalibration(saved);
   });
 
   if (button && !isMicSupported(navigator, window)) {

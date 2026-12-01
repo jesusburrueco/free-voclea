@@ -125,3 +125,8 @@ export function saveCalibrations(store: CalibrationStore): void {
     /* sin almacenamiento: no se recuerda */
   }
 }
+
+/** Texto de la opcion del selector de entrada: marca los dispositivos que ya tienen calibracion guardada. */
+export function deviceOptionLabel(label: string, calibrated: boolean): string {
+  return calibrated ? `${label} (calibrado)` : label;
+}

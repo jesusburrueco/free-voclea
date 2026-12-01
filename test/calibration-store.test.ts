@@ -4,6 +4,7 @@ import {
   DEFAULT_DEVICE,
   MAX_CALIBRATED_DEVICES,
   calibrationFor,
+  deviceOptionLabel,
   isCalibrated,
   loadCalibrations,
   rememberCalibration,
@@ -96,5 +97,12 @@ describe('calibraciones por dispositivo', () => {
     });
     expect(loadCalibrations()).toEqual({});
     expect(() => saveCalibrations(s)).not.toThrow();
+  });
+});
+
+describe('deviceOptionLabel', () => {
+  it('marca solo los dispositivos calibrados', () => {
+    expect(deviceOptionLabel('Micro USB', true)).toBe('Micro USB (calibrado)');
+    expect(deviceOptionLabel('Micro USB', false)).toBe('Micro USB');
   });
 });
