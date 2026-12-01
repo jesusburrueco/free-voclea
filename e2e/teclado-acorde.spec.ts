@@ -61,3 +61,19 @@ test('en modo acordes el teclado marca las notas extra del acorde', async ({ pag
   await page.screenshot({ path: 'artifacts/teclado-acorde.png' });
   await page.waitForFunction(() => document.querySelectorAll('.teclado button.acorde').length === 0, undefined, { polling: 50, timeout: 10000 });
 });
+
+test('al detener el micro el teclado no deja marcas de nota ni de acorde', async ({ page }) => {
+  await page.goto('/');
+  await abrirTodo(page);
+  await page.locator('#tonica').selectOption('0');
+  await page.locator('#escala').selectOption('major');
+  await page.getByLabel('Acordes', { exact: true }).check();
+  await page.getByRole('button', { name: 'Activar micro' }).click();
+  const teclado = page.getByRole('group', { name: 'Teclado de notas permitidas' });
+  await expect(teclado.locator('button[data-pc="4"]')).toHaveClass(/acorde/, { timeout: 8000 });
+  await page.getByRole('button', { name: 'Detener' }).click();
+  await expect(page.getByRole('button', { name: 'Activar micro' })).toBeVisible();
+  await expect(teclado.locator('button.acorde')).toHaveCount(0);
+  await expect(teclado.locator('button.suena')).toHaveCount(0);
+  await expect(page.locator('#acorde')).toHaveText('');
+});

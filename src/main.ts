@@ -403,6 +403,10 @@ if (app) {
         if (reanudar) reanudar.hidden = true;
         triggers.onEngineStop();
         heldNote = null;
+        // El worklet ya no informa: limpiar a mano la nota y el acorde que quedaron marcados.
+        keyboard.setActive(null);
+        keyboard.setChord(null);
+        if (chordEl) chordEl.textContent = '';
         midi?.allNotesOff();
         meter.value = -100;
         setMic('Activar micro', false);
