@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-01 09:15
+- Tarea: Fase 4 "Calibracion por dispositivo (2/2)": guardar, marcar y aplicar por entrada.
+- Hecho: main.ts guarda el resultado de la calibracion para la entrada elegida (`rememberCalibration`), el selector muestra "(calibrado)" en los dispositivos con calibracion (`deviceOptionLabel` en src/calibration.ts) y al cambiar de entrada aplica su umbral y rango. 1 test nuevo y e2e/calibracion-dispositivo.spec.ts.
+- Verificacion: build, test (197), lint y e2e (30) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/calibracion-dispositivo.png`.
+- Preview Vercel: produccion no comprobada (red, curl sin respuesta).
+- Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android) y afinar umbrales con voz real.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-11-30 09:15
 - Tarea: backlog sin `[ ]`; se anade en Fase 4 "Calibracion por dispositivo" (SPEC.md 1: recordar que dispositivos ya estan calibrados, guardado por `deviceId`; faltaba), partida en 2. Hecha la 1/2.
 - Hecho: en src/calibration.ts almacen de calibraciones por dispositivo (`rememberCalibration`, `calibrationFor`, `isCalibrated`, `sanitizeCalibrations`, `loadCalibrations`/`saveCalibrations` en localStorage `calibraciones`); sin deviceId usa `default`; maximo 16 dispositivos, olvida el mas antiguo. 7 tests en test/calibration-store.test.ts. Sin cambios de UI, por eso sin e2e nuevo.
