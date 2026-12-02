@@ -8,6 +8,7 @@ import { DrumKit } from './drums';
 import type { Example } from '../beat/knn';
 import { Synth, getPreset } from './synth';
 import type { ContextState } from './context-state';
+import { openAudioContext, type OpenedContext } from './open-context';
 
 export interface TriggerHandlers {
   /** Golpe reconocido: indice de slot y velocidad MIDI. */
@@ -58,10 +59,10 @@ export interface Engine {
 type TriggerMessage = { kind: 'hit'; slot: number; velocity: number } | { kind: 'example'; slot: number; vec: number[] };
 
 /** Abre el micro y conecta el worklet de captura. Debe llamarse desde un gesto del usuario. */
-export async function startEngine(onLevel: (level: Level) => void, deviceId?: string, triggers?: TriggerHandlers, onContextState?: (state: ContextState) => void): Promise<Engine> {
+export async function startEngine(onLevel: (level: Level) => void, deviceId?: string, triggers?: TriggerHandlers, onContextState?: (state: ContextState) => void, opened?: OpenedContext): Promise<Engine> {
   // iOS: el contexto debe crearse y reanudarse dentro del gesto, antes de cualquier await.
-  const ctx = new AudioContext({ latencyHint: 'interactive' });
-  const resumed = ctx.resume();
+  // Si el modulo se carga de forma diferida, el llamador lo abre antes del import y lo pasa aqui.
+  const { ctx, resumed } = opened ?? openAudioContext();
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia(buildAudioConstraints(deviceId));

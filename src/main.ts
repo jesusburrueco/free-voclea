@@ -18,6 +18,7 @@ import { BEND_CENTER, BEND_MODES, BEND_TARGETS, bendAffects, bendForMode, type B
 import { formatLatency } from './audio/latency';
 import { isMidiSupported, MidiOutput } from './midi/output';
 import type { Engine } from './audio/engine';
+import { openAudioContext, withOpenedContext } from './audio/open-context';
 import { contextNotice } from './audio/context-state';
 
 const app = document.querySelector<HTMLDivElement>('#app');
@@ -414,8 +415,9 @@ if (app) {
         status.textContent = '';
         hint.hidden = false;
       } else {
-        const { startEngine } = await import('./audio/engine');
-        engine = await startEngine(({ rms, freq, clarity, events, out, centroid }) => {
+        // iOS: crear y reanudar el contexto aqui, de forma sincrona, antes del import diferido.
+        const opened = openAudioContext();
+        engine = await withOpenedContext(opened, async (ctxOpened) => (await import('./audio/engine')).startEngine(({ rms, freq, clarity, events, out, centroid }) => {
           meter.value = toDb(rms);
           button.style.setProperty('--nivel', String(Math.min(1, Math.max(0, (toDb(rms) + 60) / 50))));
           setup.feed({ db: toDb(rms), freq: freq ?? 0, clarity: clarity ?? 0 });
@@ -462,7 +464,7 @@ if (app) {
           if (reanudar) reanudar.hidden = !notice;
           if (notice) status.textContent = notice.message;
           else if (engine && state === 'running') status.textContent = 'Micro activo';
-        });
+        }, ctxOpened));
         triggers.onEngineStart();
         engine.setSound(sound?.checked ?? true);
         applyScale();
