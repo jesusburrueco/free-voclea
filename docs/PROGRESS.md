@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-02 09:15
+- Tarea: Fase 5 "AUDIT: import previo al AudioContext en iOS".
+- Hecho: src/audio/open-context.ts con `openAudioContext` (crea y pide resume de forma sincrona) y `withOpenedContext` (cierra el contexto si falla la carga); main.ts abre el contexto en el click antes de `import('./audio/engine')` y lo pasa a `startEngine` (nuevo parametro opcional). 4 tests en test/open-context.test.ts y e2e/contexto-gesto.spec.ts, que fallaba sin el arreglo.
+- Verificacion: build, test (201), lint y e2e (32) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/contexto-gesto.png`.
+- Preview Vercel: produccion no comprobada (red, curl sin respuesta).
+- Siguiente: AUDIT de Fase 5: calibracion ligada al deviceId real de la pista en uso.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-01 12:00
 - Tarea: auditoria semanal (diff de 7 dias, 10 commits: teclado con escala y acorde, pegajosidad con tiempo de cambio, calibracion por dispositivo).
 - Hallazgos: al pulsar "Detener" el worklet deja de informar y el teclado se quedaba con la nota (`suena`) y el acorde (`acorde`) marcados, y el texto del acorde visible. Corregido.
