@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-03 09:15
+- Tarea: Fase 5 "AUDIT: calibracion ligada a la entrada que usa el motor".
+- Hecho: src/calibration.ts con `calibrationInput` (con micro activo, la entrada del motor) y `calibrationOnSelect` (no aplica con micro activo); main.ts guarda la entrada con la que arranca el motor, calibra sobre ella y aplica la calibracion de la nueva entrada al reactivar el micro si se cambio con el micro activo. 4 tests en test/calibration-input.test.ts; e2e/calibracion-dispositivo.spec.ts ampliado (fallaba sin el arreglo).
+- Verificacion: build, test (205), lint y e2e (32) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/calibracion-dispositivo.png`.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android). Nota: Chromium expone el id `default`, que comparte clave con "Predeterminada" (mismo dispositivo del sistema).
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-02 09:15
 - Tarea: Fase 5 "AUDIT: import previo al AudioContext en iOS".
 - Hecho: src/audio/open-context.ts con `openAudioContext` (crea y pide resume de forma sincrona) y `withOpenedContext` (cierra el contexto si falla la carga); main.ts abre el contexto en el click antes de `import('./audio/engine')` y lo pasa a `startEngine` (nuevo parametro opcional). 4 tests en test/open-context.test.ts y e2e/contexto-gesto.spec.ts, que fallaba sin el arreglo.
