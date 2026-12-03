@@ -130,3 +130,20 @@ export function saveCalibrations(store: CalibrationStore): void {
 export function deviceOptionLabel(label: string, calibrated: boolean): string {
   return calibrated ? `${label} (calibrado)` : label;
 }
+
+/**
+ * Entrada a la que pertenece una calibracion: la que usa el motor si esta activo
+ * (cambiar el selector no reinicia el motor) o, si no, la elegida en el selector.
+ */
+export function calibrationInput(engineInput: string | null, selected: string | undefined | null): string | undefined {
+  if (engineInput !== null) return engineInput || undefined;
+  return selected || undefined;
+}
+
+/**
+ * Calibracion que hay que aplicar al elegir otra entrada en el selector. Con el micro activo
+ * el motor sigue usando la entrada anterior, asi que no se aplica nada hasta reactivarlo.
+ */
+export function calibrationOnSelect(store: CalibrationStore, selected: string | undefined | null, engineActive: boolean): StoredCalibration | null {
+  return engineActive ? null : calibrationFor(store, selected);
+}

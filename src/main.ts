@@ -7,7 +7,7 @@ import { SCALES, getScale } from './scales';
 import { suggestKey } from './key';
 import { loadSettings, saveSettings, type AppSettings } from './settings';
 import { mountSetup } from './ui/setup';
-import { calibrationFor, deviceOptionLabel, isCalibrated, loadCalibrations, rememberCalibration, saveCalibrations, type CalibrationResult } from './calibration';
+import { calibrationFor, calibrationInput, calibrationOnSelect, deviceOptionLabel, isCalibrated, loadCalibrations, rememberCalibration, saveCalibrations, type CalibrationResult } from './calibration';
 import { mountTriggers } from './ui/triggers';
 import { mountChordSuggest } from './ui/chord-suggest-panel';
 import { mountOutputPanel, type PanelState } from './ui/output-panel';
@@ -168,6 +168,10 @@ if (app) {
   const noteEl = app.querySelector<HTMLParagraphElement>('#nota');
   const latencyEl = app.querySelector<HTMLParagraphElement>('#latencia');
   let engine: Engine | null = null;
+  // Entrada con la que se arranco el motor ('' = predeterminada); null con el micro apagado.
+  let engineInput: string | null = null;
+  // Se eligio otra entrada con el micro activo: su calibracion se aplica al reactivarlo.
+  let inputChangedWhileActive = false;
   let midi: MidiOutput | null = null;
   const cc = new CcMapper();
   const applyPanel = (st: PanelState): void => {
@@ -198,7 +202,7 @@ if (app) {
     active: () => engine !== null,
     onCalibrated: (r) => {
       applyCalibration(r);
-      calibrations = rememberCalibration(calibrations, select?.value, r, Date.now());
+      calibrations = rememberCalibration(calibrations, calibrationInput(engineInput, select?.value), r, Date.now());
       saveCalibrations(calibrations);
       void refreshDevices();
     },
@@ -381,8 +385,9 @@ if (app) {
     } catch {
       /* sin almacenamiento: no se recuerda */
     }
-    const saved = calibrationFor(calibrations, select.value);
+    const saved = calibrationOnSelect(calibrations, select.value, engine !== null);
     if (saved) applyCalibration(saved);
+    if (engine) inputChangedWhileActive = select.value !== engineInput;
   });
 
   if (button && !isMicSupported(navigator, window)) {
@@ -401,6 +406,7 @@ if (app) {
       if (engine) {
         await engine.stop();
         engine = null;
+        engineInput = null;
         if (reanudar) reanudar.hidden = true;
         triggers.onEngineStop();
         heldNote = null;
@@ -417,6 +423,7 @@ if (app) {
       } else {
         // iOS: crear y reanudar el contexto aqui, de forma sincrona, antes del import diferido.
         const opened = openAudioContext();
+        const input = select?.value ?? '';
         engine = await withOpenedContext(opened, async (ctxOpened) => (await import('./audio/engine')).startEngine(({ rms, freq, clarity, events, out, centroid }) => {
           meter.value = toDb(rms);
           button.style.setProperty('--nivel', String(Math.min(1, Math.max(0, (toDb(rms) + 60) / 50))));
@@ -459,12 +466,16 @@ if (app) {
           for (const m of cc.update({ db: toDb(rms), centroidHz: centroid ?? 0, voiced: heldNote !== null })) midi?.sendCc(m.controller, m.value, m.channel);
           status.dataset['activo'] = '1';
           delete status.dataset['error'];
-        }, select?.value || undefined, { onHit: triggers.onHit, onExample: triggers.onExample }, (state) => {
+        }, input || undefined, { onHit: triggers.onHit, onExample: triggers.onExample }, (state) => {
           const notice = contextNotice(state);
           if (reanudar) reanudar.hidden = !notice;
           if (notice) status.textContent = notice.message;
           else if (engine && state === 'running') status.textContent = 'Micro activo';
         }, ctxOpened));
+        engineInput = input;
+        const startCal = inputChangedWhileActive ? calibrationFor(calibrations, input) : null;
+        inputChangedWhileActive = false;
+        if (startCal) applyCalibration(startCal);
         triggers.onEngineStart();
         engine.setSound(sound?.checked ?? true);
         applyScale();
