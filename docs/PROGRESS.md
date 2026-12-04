@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-04 09:15
+- Tarea: backlog sin `[ ]`; se anade en Fase 2 "Hasta 8 triggers" (SPEC.md 3 admite hasta 8 por perfil, la app tenia 4 fijos), partida en 2. Hecha la 1/2.
+- Hecho: src/beat/slots.ts con `MIN_SLOTS` (4), `MAX_SLOTS` (8), `slotDefault` (valores propios: Palmada, Charles abierto, Aro, Tom agudo), `addSlot` y `removeSlot` (no baja de 4; los ejemplos se reindexan); `sanitizeSlots` conserva perfiles de 4 a 8 slots y recorta el resto. 3 tests en test/slots.test.ts. Sin cambios de UI, por eso sin e2e nuevo.
+- Verificacion: build, test (208), lint y e2e (32) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Hasta 8 triggers (2/2): botones Anadir y Quitar en la pestana Triggers, motor y kit con numero variable de slots, guardado en perfil, e2e.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-03 09:15
 - Tarea: Fase 5 "AUDIT: calibracion ligada a la entrada que usa el motor".
 - Hecho: src/calibration.ts con `calibrationInput` (con micro activo, la entrada del motor) y `calibrationOnSelect` (no aplica con micro activo); main.ts guarda la entrada con la que arranca el motor, calibra sobre ella y aplica la calibracion de la nueva entrada al reactivar el micro si se cambio con el micro activo. 4 tests en test/calibration-input.test.ts; e2e/calibracion-dispositivo.spec.ts ampliado (fallaba sin el arreglo).
