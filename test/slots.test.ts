@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DRUM_IDS, velocityGain } from '../src/audio/drums';
 import { FEATURE_DIM } from '../src/beat/features';
-import { MAX_EXAMPLES_PER_SLOT, READY_HOLD_MS, addExample, clampChannel, defaultSlots, hitMayOverwriteStatus, sanitizeSettings, sanitizeSlots, toExamples } from '../src/beat/slots';
+import { MAX_EXAMPLES_PER_SLOT, MAX_SLOTS, MIN_SLOTS, READY_HOLD_MS, addExample, addSlot, removeSlot, slotDefault, clampChannel, defaultSlots, hitMayOverwriteStatus, sanitizeSettings, sanitizeSlots, toExamples } from '../src/beat/slots';
 import { MidiOutput } from '../src/midi/output';
 
 const vec = (v = 0): number[] => new Array<number>(FEATURE_DIM).fill(v);
@@ -30,6 +30,44 @@ describe('slots', () => {
     expect(slots[0]?.voice).toBe('kick');
     expect(slots[0]?.examples).toEqual([vec(1)]);
     expect(slots).toHaveLength(4);
+  });
+  it('anade slots hasta MAX_SLOTS con valores por defecto propios y voces del kit', () => {
+    const slots = defaultSlots();
+    expect(slots).toHaveLength(MIN_SLOTS);
+    expect(MAX_SLOTS).toBe(8);
+    for (let i = MIN_SLOTS; i < MAX_SLOTS; i++) expect(addSlot(slots)).toBe(i);
+    expect(addSlot(slots)).toBe(-1);
+    expect(slots).toHaveLength(MAX_SLOTS);
+    expect(slots[4]).toEqual({ name: 'Palmada', note: 39, voice: 'clap', dest: 'ambos', velocity: true, examples: [] });
+    expect(slots.every((s) => DRUM_IDS.includes(s.voice) && s.examples.length === 0)).toBe(true);
+    expect(new Set(slots.map((s) => s.name)).size).toBe(MAX_SLOTS);
+    expect(new Set(slots.map((s) => s.note)).size).toBe(MAX_SLOTS);
+    expect(slotDefault(99)).toEqual(slotDefault(MAX_SLOTS - 1));
+    expect(slotDefault(-3)).toEqual(slotDefault(0));
+  });
+  it('quita slots sin bajar de MIN_SLOTS y reindexa los ejemplos', () => {
+    const slots = defaultSlots();
+    addSlot(slots);
+    addSlot(slots);
+    addExample(slots, 5, vec(7));
+    expect(removeSlot(slots, 9)).toBe(false);
+    expect(removeSlot(slots, -1)).toBe(false);
+    expect(removeSlot(slots, 1.5)).toBe(false);
+    expect(removeSlot(slots, 1)).toBe(true);
+    expect(slots.map((s) => s.name)).toEqual(['Bombo', 'Charles', 'Tom', 'Palmada', 'Charles abierto']);
+    expect(toExamples(slots)).toEqual([{ slot: 4, vec: vec(7) }]);
+    expect(removeSlot(slots, 0)).toBe(true);
+    expect(slots).toHaveLength(MIN_SLOTS);
+    expect(removeSlot(slots, 0)).toBe(false);
+    expect(slots).toHaveLength(MIN_SLOTS);
+  });
+  it('sanea perfiles con mas de 4 slots y recorta a MAX_SLOTS', () => {
+    const six = sanitizeSlots([{}, {}, {}, {}, { name: 'Chasquido', note: 60, voice: 'rim', examples: [vec(2)] }, { note: 'x' }], DRUM_IDS);
+    expect(six).toHaveLength(6);
+    expect(six[4]).toMatchObject({ name: 'Chasquido', note: 60, voice: 'rim', examples: [vec(2)] });
+    expect(six[5]).toEqual(slotDefault(5));
+    expect(sanitizeSlots(new Array(20).fill({}), DRUM_IDS)).toHaveLength(MAX_SLOTS);
+    expect(sanitizeSlots([], DRUM_IDS)).toEqual(defaultSlots());
   });
   it('anade ejemplos con tope y los convierte para el clasificador', () => {
     const slots = defaultSlots();

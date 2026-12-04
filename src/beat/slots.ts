@@ -31,13 +31,44 @@ export interface TriggerSettings {
 
 export const defaultSettings: TriggerSettings = { enabled: true, sensitivity: 0.5, channel: 10 };
 
+/** Numero de triggers por defecto y minimo; el maximo sigue a SPEC.md 3 (hasta 8 por perfil). */
+export const MIN_SLOTS = 4;
+export const MAX_SLOTS = 8;
+
+/** Valores por defecto propios de cada posicion (las 4 primeras forman el kit inicial). */
+const SLOT_DEFAULTS: readonly Omit<Slot, 'dest' | 'velocity' | 'examples'>[] = [
+  { name: 'Bombo', note: 36, voice: 'kick' },
+  { name: 'Caja', note: 38, voice: 'snare' },
+  { name: 'Charles', note: 42, voice: 'hat' },
+  { name: 'Tom', note: 45, voice: 'tom' },
+  { name: 'Palmada', note: 39, voice: 'clap' },
+  { name: 'Charles abierto', note: 46, voice: 'open-hat' },
+  { name: 'Aro', note: 37, voice: 'rim' },
+  { name: 'Tom agudo', note: 48, voice: 'tom' },
+];
+
+/** Slot nuevo y vacio para la posicion indicada (0..MAX_SLOTS-1). */
+export function slotDefault(index: number): Slot {
+  const d = SLOT_DEFAULTS[Math.min(SLOT_DEFAULTS.length - 1, Math.max(0, Math.floor(index)))] ?? SLOT_DEFAULTS[0];
+  return { name: 'Golpe', note: 36, voice: 'kick', ...d, dest: 'ambos', velocity: true, examples: [] };
+}
+
 export function defaultSlots(): Slot[] {
-  return [
-    { name: 'Bombo', note: 36, voice: 'kick', dest: 'ambos', velocity: true, examples: [] },
-    { name: 'Caja', note: 38, voice: 'snare', dest: 'ambos', velocity: true, examples: [] },
-    { name: 'Charles', note: 42, voice: 'hat', dest: 'ambos', velocity: true, examples: [] },
-    { name: 'Tom', note: 45, voice: 'tom', dest: 'ambos', velocity: true, examples: [] },
-  ];
+  return Array.from({ length: MIN_SLOTS }, (_, i) => slotDefault(i));
+}
+
+/** Anade un slot vacio al final. Devuelve su indice, o -1 si ya hay MAX_SLOTS. */
+export function addSlot(slots: Slot[]): number {
+  if (slots.length >= MAX_SLOTS) return -1;
+  slots.push(slotDefault(slots.length));
+  return slots.length - 1;
+}
+
+/** Quita el slot indicado (y sus ejemplos) si quedan mas de MIN_SLOTS. Los siguientes suben una posicion. */
+export function removeSlot(slots: Slot[], index: number): boolean {
+  if (slots.length <= MIN_SLOTS || !Number.isInteger(index) || index < 0 || index >= slots.length) return false;
+  slots.splice(index, 1);
+  return true;
 }
 
 const clampInt = (v: unknown, lo: number, hi: number, fallback: number): number => {
@@ -54,9 +85,10 @@ export function clampChannel(v: unknown): number {
 
 /** Valida datos leidos del almacenamiento; lo invalido se sustituye por los valores por defecto. */
 export function sanitizeSlots(raw: unknown, voices: readonly string[]): Slot[] {
-  const base = defaultSlots();
-  if (!Array.isArray(raw)) return base;
-  return base.map((def, i) => {
+  if (!Array.isArray(raw)) return defaultSlots();
+  const count = Math.min(MAX_SLOTS, Math.max(MIN_SLOTS, raw.length));
+  return Array.from({ length: count }, (_, i) => {
+    const def = slotDefault(i);
     const r = (raw[i] ?? {}) as Record<string, unknown>;
     const name = typeof r['name'] === 'string' && r['name'].trim() ? r['name'].trim().slice(0, MAX_NAME_LENGTH) : def.name;
     const voice = typeof r['voice'] === 'string' && voices.includes(r['voice']) ? r['voice'] : def.voice;
