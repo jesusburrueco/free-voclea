@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-07 09:15
+- Tarea: Fase 2 "Hasta 8 triggers (2/2)": botones Anadir y Quitar en la pestana Triggers.
+- Hecho: src/ui/triggers.ts con boton "Anadir trigger" (desactivado con 8), "Quitar" por sonido (desactivado con 4), contador "N de 8 triggers"; pads, motor (ejemplos y voces) y guardado en `triggers` (parte del perfil) siguen el numero de slots. `armedAfterRemove` en src/beat/slots.ts ajusta el slot armado al quitar. El boton Borrar pasa a etiquetarse "Borrar ejemplos del sonido N". 1 test nuevo y e2e/triggers-numero.spec.ts.
+- Verificacion: build, test (209), lint y e2e (33) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/triggers-numero.png`.
+- Preview Vercel: produccion no comprobada (red, curl sin respuesta).
+- Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android) con 8 triggers entrenados.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-04 09:15
 - Tarea: backlog sin `[ ]`; se anade en Fase 2 "Hasta 8 triggers" (SPEC.md 3 admite hasta 8 por perfil, la app tenia 4 fijos), partida en 2. Hecha la 1/2.
 - Hecho: src/beat/slots.ts con `MIN_SLOTS` (4), `MAX_SLOTS` (8), `slotDefault` (valores propios: Palmada, Charles abierto, Aro, Tom agudo), `addSlot` y `removeSlot` (no baja de 4; los ejemplos se reindexan); `sanitizeSlots` conserva perfiles de 4 a 8 slots y recorta el resto. 3 tests en test/slots.test.ts. Sin cambios de UI, por eso sin e2e nuevo.
