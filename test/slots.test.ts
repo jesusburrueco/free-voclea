@@ -1,12 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DRUM_IDS, velocityGain } from '../src/audio/drums';
 import { FEATURE_DIM } from '../src/beat/features';
-import { MAX_EXAMPLES_PER_SLOT, MAX_SLOTS, MIN_SLOTS, READY_HOLD_MS, addExample, addSlot, removeSlot, slotDefault, clampChannel, defaultSlots, hitMayOverwriteStatus, sanitizeSettings, sanitizeSlots, toExamples } from '../src/beat/slots';
+import { MAX_EXAMPLES_PER_SLOT, MAX_SLOTS, MIN_SLOTS, READY_HOLD_MS, addExample, addSlot, armedAfterRemove, removeSlot, slotDefault, clampChannel, defaultSlots, hitMayOverwriteStatus, sanitizeSettings, sanitizeSlots, toExamples } from '../src/beat/slots';
 import { MidiOutput } from '../src/midi/output';
 
 const vec = (v = 0): number[] => new Array<number>(FEATURE_DIM).fill(v);
 
 describe('slots', () => {
+  it('quitar un slot ajusta el slot armado', () => {
+    expect(armedAfterRemove(null, 2)).toBeNull();
+    expect(armedAfterRemove(2, 2)).toBeNull();
+    expect(armedAfterRemove(1, 2)).toBe(1);
+    expect(armedAfterRemove(5, 2)).toBe(4);
+  });
   it('el aviso Listo. se protege de los golpes durante READY_HOLD_MS', () => {
     const t0 = 1000;
     const until = t0 + READY_HOLD_MS;

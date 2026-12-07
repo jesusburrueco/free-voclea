@@ -71,6 +71,12 @@ export function removeSlot(slots: Slot[], index: number): boolean {
   return true;
 }
 
+/** Slot armado tras quitar `removed`: null si era el quitado; los posteriores suben una posicion. */
+export function armedAfterRemove(armed: number | null, removed: number): number | null {
+  if (armed === null || armed === removed) return null;
+  return armed > removed ? armed - 1 : armed;
+}
+
 const clampInt = (v: unknown, lo: number, hi: number, fallback: number): number => {
   const n = typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback;
   return Math.min(hi, Math.max(lo, n));

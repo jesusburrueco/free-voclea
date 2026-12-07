@@ -5,12 +5,17 @@ import {
   EXAMPLES_PER_TRAINING,
   FIXED_VELOCITY,
   MAX_NAME_LENGTH,
+  MAX_SLOTS,
+  MIN_SLOTS,
   READY_HOLD_MS,
   addExample,
+  addSlot,
+  armedAfterRemove,
   clampChannel,
   clampNote,
   defaultSettings,
   hitMayOverwriteStatus,
+  removeSlot,
   sanitizeSettings,
   sanitizeSlots,
   toExamples,
@@ -69,13 +74,17 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
     <input id="trig-canal" type="number" inputmode="numeric" min="1" max="16" step="1" />
     <p>Pulsa Grabar y haz el mismo sonido ${EXAMPLES_PER_TRAINING} veces con el micro activo.</p>
     <p id="trig-estado" aria-live="polite"></p>
-    <div id="trig-slots"></div>`;
+    <div id="trig-slots"></div>
+    <button type="button" id="trig-anadir">Anadir trigger</button>
+    <p id="trig-cuenta"></p>`;
   const q = <T extends HTMLElement>(sel: string): T => host.querySelector<T>(sel) as T;
   const on = q<HTMLInputElement>('#trig-on');
   const sens = q<HTMLInputElement>('#trig-sens');
   const chan = q<HTMLInputElement>('#trig-canal');
   const status = q<HTMLParagraphElement>('#trig-estado');
   const list = q<HTMLDivElement>('#trig-slots');
+  const addBtn = q<HTMLButtonElement>('#trig-anadir');
+  const countText = q<HTMLParagraphElement>('#trig-cuenta');
   on.checked = state.settings.enabled;
   sens.value = String(state.settings.sensitivity);
   chan.value = String(state.settings.channel);
@@ -147,7 +156,8 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
         <label class="sonido"><input data-f="vel" type="checkbox" aria-label="Velocidad segun la fuerza del sonido ${i + 1}" /> Velocidad segun la fuerza</label>
         <p data-f="count">${slot.examples.length} ejemplos</p>
         <button type="button" data-f="rec" aria-label="Grabar sonido ${i + 1}">${armed === i ? `Grabando ${collected}/${EXAMPLES_PER_TRAINING}` : 'Grabar'}</button>
-        <button type="button" data-f="del" aria-label="Borrar sonido ${i + 1}">Borrar</button>`;
+        <button type="button" data-f="del" aria-label="Borrar ejemplos del sonido ${i + 1}">Borrar</button>
+        <button type="button" data-f="quitar" aria-label="Quitar sonido ${i + 1}"${state.slots.length <= MIN_SLOTS ? ' disabled' : ''}>Quitar</button>`;
       const f = <T extends HTMLElement>(n: string): T => box.querySelector<T>(`[data-f="${n}"]`) as T;
       const name = f<HTMLInputElement>('name');
       const note = f<HTMLInputElement>('note');
@@ -204,9 +214,27 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
         syncEngine();
         render();
       });
+      f<HTMLButtonElement>('quitar').addEventListener('click', () => {
+        if (!removeSlot(state.slots, i)) return;
+        armed = armedAfterRemove(armed, i);
+        if (armed === null) collected = 0;
+        save();
+        syncEngine();
+        render();
+      });
       list.append(box);
     });
+    addBtn.disabled = state.slots.length >= MAX_SLOTS;
+    countText.textContent = `${state.slots.length} de ${MAX_SLOTS} triggers (minimo ${MIN_SLOTS}).`;
   };
+  addBtn.addEventListener('click', () => {
+    const i = addSlot(state.slots);
+    if (i < 0) return;
+    save();
+    syncEngine();
+    render();
+    list.querySelector<HTMLInputElement>(`[aria-label="Nombre del sonido ${i + 1}"]`)?.focus();
+  });
   render();
 
   return {
