@@ -3,6 +3,8 @@ import type { Engine } from '../audio/engine';
 import type { MidiOutput } from '../midi/output';
 import {
   EXAMPLES_PER_TRAINING,
+  MAX_EXAMPLES_PER_SLOT,
+  exampleLights,
   FIXED_VELOCITY,
   MAX_NAME_LENGTH,
   MAX_SLOTS,
@@ -154,7 +156,8 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
         <label>Destino <select data-f="dest" aria-label="Destino del sonido ${i + 1}"><option value="ambos">MIDI e interno</option><option value="midi">Solo MIDI</option><option value="interno">Solo interno</option></select></label>
         </div>
         <label class="sonido"><input data-f="vel" type="checkbox" aria-label="Velocidad segun la fuerza del sonido ${i + 1}" /> Velocidad segun la fuerza</label>
-        <p data-f="count">${slot.examples.length} ejemplos</p>
+        <p data-f="count">${slot.examples.length} de ${MAX_EXAMPLES_PER_SLOT} ejemplos</p>
+        <div class="luces" data-f="luces" role="img" aria-label="${slot.examples.length} de ${MAX_EXAMPLES_PER_SLOT} ejemplos del sonido ${i + 1}">${exampleLights(slot.examples.length).map((on) => `<span class="luz${on ? ' encendida' : ''}"></span>`).join('')}</div>
         <button type="button" data-f="rec" aria-label="Grabar sonido ${i + 1}">${armed === i ? `Grabando ${collected}/${EXAMPLES_PER_TRAINING}` : 'Grabar'}</button>
         <button type="button" data-f="del" aria-label="Borrar ejemplos del sonido ${i + 1}">Borrar</button>
         <button type="button" data-f="quitar" aria-label="Quitar sonido ${i + 1}"${state.slots.length <= MIN_SLOTS ? ' disabled' : ''}>Quitar</button>`;

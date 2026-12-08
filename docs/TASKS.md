@@ -39,6 +39,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Kit de percusion interno sintetizado (propio)
 - [x] Hasta 8 triggers (1/2): logica pura para anadir y quitar slots (minimo 4, maximo 8, SPEC.md 3) con valores por defecto propios para los nuevos y saneado de perfiles con mas de 4 slots, con tests
 - [x] Hasta 8 triggers (2/2): botones Anadir trigger y Quitar en la pestana Triggers, motor y kit con el numero variable de slots y guardado en perfil, e2e 375x812
+- [x] Ejemplos por trigger (SPEC.md 3): maximo 12 ejemplos por sonido (antes 20, se conservan los 12 mas recientes) y fila de 12 indicadores por sonido que se iluminan con cada ejemplo, con tests y e2e 375x812
 
 ## Fase 3. Acordes y control expresivo
 - [x] Modo acordes: generar acordes diatonicos a partir de la nota cantada, voicings e inversiones

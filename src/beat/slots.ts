@@ -2,7 +2,8 @@ import type { Example } from './knn';
 import { FEATURE_DIM } from './features';
 
 export const EXAMPLES_PER_TRAINING = 5;
-export const MAX_EXAMPLES_PER_SLOT = 20;
+/** Maximo de ejemplos guardados por sonido (SPEC.md 3). */
+export const MAX_EXAMPLES_PER_SLOT = 12;
 export const MAX_NAME_LENGTH = 24;
 
 export type SlotDest = 'ambos' | 'midi' | 'interno';
@@ -124,6 +125,12 @@ export function addExample(slots: Slot[], slot: number, vec: number[]): void {
   if (!s || vec.length !== FEATURE_DIM) return;
   s.examples.push(vec);
   if (s.examples.length > MAX_EXAMPLES_PER_SLOT) s.examples.shift();
+}
+
+/** Estado de los indicadores de ejemplos de un sonido: uno por hueco, encendido si hay ejemplo. */
+export function exampleLights(count: number): boolean[] {
+  const n = Number.isFinite(count) ? Math.max(0, Math.min(MAX_EXAMPLES_PER_SLOT, Math.floor(count))) : 0;
+  return Array.from({ length: MAX_EXAMPLES_PER_SLOT }, (_, i) => i < n);
 }
 
 /** Tiempo que el aviso "Listo." se mantiene antes de que un golpe pueda sustituirlo. */

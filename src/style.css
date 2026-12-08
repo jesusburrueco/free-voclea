@@ -550,6 +550,23 @@ meter {
 .slot button {
   margin: 8px 8px 0 0;
 }
+.slot .luces {
+  display: flex;
+  gap: 4px;
+  margin: 2px 0 4px;
+}
+.slot .luz {
+  flex: 1;
+  max-width: 18px;
+  height: 10px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--field);
+}
+.slot .luz.encendida {
+  border-color: var(--accent);
+  background: var(--accent);
+}
 #trig-sens {
   min-height: 44px;
 }

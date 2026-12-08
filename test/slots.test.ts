@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DRUM_IDS, velocityGain } from '../src/audio/drums';
 import { FEATURE_DIM } from '../src/beat/features';
-import { MAX_EXAMPLES_PER_SLOT, MAX_SLOTS, MIN_SLOTS, READY_HOLD_MS, addExample, addSlot, armedAfterRemove, removeSlot, slotDefault, clampChannel, defaultSlots, hitMayOverwriteStatus, sanitizeSettings, sanitizeSlots, toExamples } from '../src/beat/slots';
+import { MAX_EXAMPLES_PER_SLOT, MAX_SLOTS, MIN_SLOTS, READY_HOLD_MS, addExample, addSlot, exampleLights, armedAfterRemove, removeSlot, slotDefault, clampChannel, defaultSlots, hitMayOverwriteStatus, sanitizeSettings, sanitizeSlots, toExamples } from '../src/beat/slots';
 import { MidiOutput } from '../src/midi/output';
 
 const vec = (v = 0): number[] => new Array<number>(FEATURE_DIM).fill(v);
@@ -82,6 +82,24 @@ describe('slots', () => {
     expect(slots[1]?.examples).toHaveLength(MAX_EXAMPLES_PER_SLOT);
     expect(slots[1]?.examples[0]?.[0]).toBe(3);
     expect(toExamples(slots).every((e) => e.slot === 1)).toBe(true);
+  });
+  it('guarda como maximo 12 ejemplos por sonido (SPEC.md 3) y el saneado conserva los mas recientes', () => {
+    expect(MAX_EXAMPLES_PER_SLOT).toBe(12);
+    const examples = Array.from({ length: 20 }, (_, i) => vec(i));
+    const s = sanitizeSlots([{ examples }], DRUM_IDS);
+    expect(s[0]?.examples).toHaveLength(12);
+    expect(s[0]?.examples[0]?.[0]).toBe(8);
+    expect(s[0]?.examples[11]?.[0]).toBe(19);
+  });
+  it('enciende un indicador por ejemplo, con 12 huecos fijos', () => {
+    expect(exampleLights(0)).toEqual(new Array(12).fill(false));
+    const five = exampleLights(5);
+    expect(five).toHaveLength(12);
+    expect(five.filter(Boolean)).toHaveLength(5);
+    expect(five.slice(0, 5).every(Boolean)).toBe(true);
+    expect(exampleLights(30).every(Boolean)).toBe(true);
+    expect(exampleLights(-2).some(Boolean)).toBe(false);
+    expect(exampleLights(NaN).some(Boolean)).toBe(false);
   });
   it('ajustes por defecto y limites', () => {
     expect(sanitizeSettings(undefined)).toEqual({ enabled: true, sensitivity: 0.5, channel: 10 });
