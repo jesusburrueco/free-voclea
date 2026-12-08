@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-08 09:15
+- Tarea: backlog sin `[ ]`; se anade y hace en Fase 2 "Ejemplos por trigger" (SPEC.md 3: hasta 12 ejemplos por trigger y un indicador que se ilumina por ejemplo; la app guardaba 20 y solo mostraba texto).
+- Hecho: `MAX_EXAMPLES_PER_SLOT` pasa a 12 (el saneado conserva los 12 mas recientes) y `exampleLights` en src/beat/slots.ts; src/ui/triggers.ts muestra "N de 12 ejemplos" y una fila de 12 indicadores (`.luces`, rol img con etiqueta). 2 tests en test/slots.test.ts y e2e/triggers.spec.ts comprueba 5 de 12 encendidos.
+- Verificacion: build, test (211), lint y e2e (33) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Capturas `artifacts/triggers-listo.png` y `artifacts/pestana-beatbox.png`.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android) con 8 triggers entrenados.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-07 09:15
 - Tarea: Fase 2 "Hasta 8 triggers (2/2)": botones Anadir y Quitar en la pestana Triggers.
 - Hecho: src/ui/triggers.ts con boton "Anadir trigger" (desactivado con 8), "Quitar" por sonido (desactivado con 4), contador "N de 8 triggers"; pads, motor (ejemplos y voces) y guardado en `triggers` (parte del perfil) siguen el numero de slots. `armedAfterRemove` en src/beat/slots.ts ajusta el slot armado al quitar. El boton Borrar pasa a etiquetarse "Borrar ejemplos del sonido N". 1 test nuevo y e2e/triggers-numero.spec.ts.
