@@ -10,6 +10,15 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-08 13:00
+- Tarea: auditoria semanal (diff de 7 dias, 8 commits: AudioContext dentro del gesto, calibracion ligada a la entrada del motor, hasta 8 triggers, 12 ejemplos con indicadores).
+- Hallazgos: los dos AUDIT de la semana pasada estan bien resueltos; `openAudioContext` crea y reanuda de forma sincrona y `withOpenedContext` cierra el contexto si falla la carga. Sin asignaciones nuevas en el worklet.
+- Hallazgos: Quitar o Borrar con un sonido armado no desincroniza el worklet (`syncEngine` reenvia `arm`), pero no habia test que lo cubriera. Un golpe ya en vuelo al quitar un slot puede llegar con el indice antiguo (ventana de milisegundos, impacto minimo).
+- Hallazgos: sin marcas ni rayas largas; botones >= 44px, fila de 12 indicadores de unos 260px y sin desborde a 375px con 8 triggers.
+- Arreglados: test/triggers-armed.test.ts (jsdom, 3 tests) fija que el worklet sigue al slot armado al quitar y borrar. PROGRESS.md con 14 entradas: no hace falta resumir.
+- Tareas creadas: ninguna.
+- Verificacion: build, test (214) y e2e (33) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium.
+
 ## 2026-12-08 09:15
 - Tarea: backlog sin `[ ]`; se anade y hace en Fase 2 "Ejemplos por trigger" (SPEC.md 3: hasta 12 ejemplos por trigger y un indicador que se ilumina por ejemplo; la app guardaba 20 y solo mostraba texto).
 - Hecho: `MAX_EXAMPLES_PER_SLOT` pasa a 12 (el saneado conserva los 12 mas recientes) y `exampleLights` en src/beat/slots.ts; src/ui/triggers.ts muestra "N de 12 ejemplos" y una fila de 12 indicadores (`.luces`, rol img con etiqueta). 2 tests en test/slots.test.ts y e2e/triggers.spec.ts comprueba 5 de 12 encendidos.
