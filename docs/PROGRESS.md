@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-09 09:10
+- Tarea: backlog sin `[ ]`; se anade en Fase 3 "Rango de salida y suavizado de CC" (SPEC.md 5: rango de salida y respuesta por seguidor; la app solo tenia CC, canal y on/off), partida en 2. Hecha la 1/2. Tambien se anade "Umbral de entrada minimo y maximo por seguidor de CC".
+- Hecho: src/audio/cc.ts con `outMin`, `outMax` (0..127, invertible) y `smoothing` (0..0.95, defecto 0.6 = coeficiente 0.4 de antes) por ruta, `scaleToRange`, y al callar se manda el minimo del rango. Saneado retrocompatible; output-panel.ts conserva los campos nuevos al leer la UI. 4 tests nuevos en test/cc.test.ts. Sin UI nueva, por eso sin e2e nuevo.
+- Verificacion: build, test (218), lint y e2e (33) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
+- Preview Vercel: produccion no comprobada (red, curl sin respuesta).
+- Siguiente: Rango de salida y suavizado de CC (2/2): controles en la UI de CC y guardado en perfil, e2e 375x812.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-08 13:00
 - Tarea: auditoria semanal (diff de 7 dias, 8 commits: AudioContext dentro del gesto, calibracion ligada a la entrada del motor, hasta 8 triggers, 12 ejemplos con indicadores).
 - Hallazgos: los dos AUDIT de la semana pasada estan bien resueltos; `openAudioContext` crea y reanuda de forma sincrona y `withOpenedContext` cierra el contexto si falla la carga. Sin asignaciones nuevas en el worklet.
