@@ -2,7 +2,17 @@ export interface CcRoute {
   on: boolean;
   controller: number;
   channel: number;
+  /** Rango de salida (SPEC.md 5): valor CC con la entrada al minimo y al maximo. Si min > max el control se invierte. */
+  outMin: number;
+  outMax: number;
+  /** Suavizado 0..MAX_SMOOTHING: 0 sigue la voz al instante, mas alto responde mas lento. */
+  smoothing: number;
 }
+
+/** Suavizado maximo; por encima el control apenas se moveria. */
+export const MAX_SMOOTHING = 0.95;
+/** Suavizado por defecto (equivale al coeficiente fijo 0.4 de antes). */
+export const DEFAULT_SMOOTHING = 0.6;
 
 export interface CcSettings {
   /** Volumen de la voz (envolvente). */
@@ -12,8 +22,8 @@ export interface CcSettings {
 }
 
 export const defaultCcSettings: CcSettings = {
-  envelope: { on: false, controller: 11, channel: 1 },
-  timbre: { on: false, controller: 74, channel: 1 },
+  envelope: { on: false, controller: 11, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING },
+  timbre: { on: false, controller: 74, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING },
 };
 
 export interface CcMessage {
@@ -24,11 +34,27 @@ export interface CcMessage {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(Number.isFinite(v) ? v : lo)));
 
-export function sanitizeCcSettings(raw: Partial<CcSettings> | null | undefined): CcSettings {
+function clampSmoothing(v: unknown, d: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return d;
+  return Math.min(MAX_SMOOTHING, Math.max(0, v));
+}
+
+/** Lleva un valor 0..127 al rango de salida de la ruta (redondeado). */
+export function scaleToRange(value: number, route: Pick<CcRoute, 'outMin' | 'outMax'>): number {
+  const t = clamp(value, 0, 127) / 127;
+  return clamp(route.outMin + t * (route.outMax - route.outMin), 0, 127);
+}
+
+export function sanitizeCcSettings(
+  raw: { envelope?: Partial<CcRoute>; timbre?: Partial<CcRoute> } | null | undefined,
+): CcSettings {
   const route = (r: Partial<CcRoute> | undefined, d: CcRoute): CcRoute => ({
     on: r?.on === true,
     controller: clamp(r?.controller ?? d.controller, 0, 127),
     channel: clamp(r?.channel ?? d.channel, 1, 16),
+    outMin: clamp(r?.outMin ?? d.outMin, 0, 127),
+    outMax: clamp(r?.outMax ?? d.outMax, 0, 127),
+    smoothing: clampSmoothing(r?.smoothing, d.smoothing),
   });
   return { envelope: route(raw?.envelope, defaultCcSettings.envelope), timbre: route(raw?.timbre, defaultCcSettings.timbre) };
 }
@@ -44,27 +70,29 @@ export function timbreToCc(centroidHz: number): number {
   return clamp((Math.log(centroidHz / 300) / Math.log(4000 / 300)) * 127, 0, 127);
 }
 
-/** Convierte nivel y timbre en mensajes CC suavizados y sin repeticiones. */
+/** Convierte nivel y timbre en mensajes CC suavizados, escalados al rango de salida y sin repeticiones. */
 export class CcMapper {
   private settings: CcSettings = defaultCcSettings;
   private smooth = { envelope: 0, timbre: 0 };
   private last: { envelope: number; timbre: number } = { envelope: -1, timbre: -1 };
 
-  constructor(private readonly alpha = 0.4) {}
+  /** `alphaOverride` fija el coeficiente de suavizado (1 = sin suavizar) e ignora el de cada ruta. */
+  constructor(private readonly alphaOverride?: number) {}
 
   setConfig(s: CcSettings): void {
     this.settings = s;
     this.last = { envelope: -1, timbre: -1 };
   }
 
-  /** Un paso por trama. Cuando no hay voz se manda un 0 una sola vez. */
+  /** Un paso por trama. Cuando no hay voz se manda el minimo del rango una sola vez. */
   update(frame: { db: number; centroidHz: number; voiced: boolean }): CcMessage[] {
     const out: CcMessage[] = [];
     const step = (key: 'envelope' | 'timbre', target: number): void => {
       const route = this.settings[key];
       if (!route.on) return;
-      this.smooth[key] += (target - this.smooth[key]) * this.alpha;
-      const v = frame.voiced ? clamp(this.smooth[key], 0, 127) : 0;
+      const alpha = this.alphaOverride ?? 1 - route.smoothing;
+      this.smooth[key] += (target - this.smooth[key]) * alpha;
+      const v = scaleToRange(frame.voiced ? this.smooth[key] : 0, route);
       if (!frame.voiced) this.smooth[key] = 0;
       if (v === this.last[key]) return;
       this.last[key] = v;

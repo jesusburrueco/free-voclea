@@ -149,8 +149,8 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     });
     state.presets = { melody: el<HTMLSelectElement>('o-preset-mel').value, chord: el<HTMLSelectElement>('o-preset-ac').value };
     state.cc = sanitizeCcSettings({
-      envelope: { on: el<HTMLInputElement>('cc-env-on').checked, controller: n('cc-env-cc'), channel: n('cc-env-ch') },
-      timbre: { on: el<HTMLInputElement>('cc-tim-on').checked, controller: n('cc-tim-cc'), channel: n('cc-tim-ch') },
+      envelope: { ...state.cc.envelope, on: el<HTMLInputElement>('cc-env-on').checked, controller: n('cc-env-cc'), channel: n('cc-env-ch') },
+      timbre: { ...state.cc.timbre, on: el<HTMLInputElement>('cc-tim-on').checked, controller: n('cc-tim-cc'), channel: n('cc-tim-ch') },
     });
     write();
     try {
