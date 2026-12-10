@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-10 09:15
+- Tarea: Fase 3 "Rango de salida y suavizado de CC (2/2)": controles en la UI de CC y guardado en perfil.
+- Hecho: src/ui/output-panel.ts con "Salida minima", "Salida maxima" (0..127, invertible) y "Suavizado (%)" (0..95) por seguidor (volumen y timbre), pista de inversion; se guardan en `salida` (parte del perfil). 3 tests jsdom en test/output-panel-cc.test.ts y e2e nuevo e2e/cc-rango.spec.ts (limites, >= 44 px, persiste tras recargar).
+- Verificacion: build, test (221), lint y e2e (34) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/cc-rango.png`.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Umbral de entrada minimo y maximo por seguidor de CC.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-09 09:10
 - Tarea: backlog sin `[ ]`; se anade en Fase 3 "Rango de salida y suavizado de CC" (SPEC.md 5: rango de salida y respuesta por seguidor; la app solo tenia CC, canal y on/off), partida en 2. Hecha la 1/2. Tambien se anade "Umbral de entrada minimo y maximo por seguidor de CC".
 - Hecho: src/audio/cc.ts con `outMin`, `outMax` (0..127, invertible) y `smoothing` (0..0.95, defecto 0.6 = coeficiente 0.4 de antes) por ruta, `scaleToRange`, y al callar se manda el minimo del rango. Saneado retrocompatible; output-panel.ts conserva los campos nuevos al leer la UI. 4 tests nuevos en test/cc.test.ts. Sin UI nueva, por eso sin e2e nuevo.
