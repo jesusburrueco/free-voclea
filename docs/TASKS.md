@@ -54,7 +54,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Presets de mapeo de acordes Pop y Pop avanzado (1/2): tablas propias para mayor y menor en buildChord y saneado del ajuste, con tests
 - [x] Presets de mapeo de acordes Pop y Pop avanzado (2/2): selector de preset en la pestana Acordes y guardado en perfil, e2e 375x812
 - [x] Rango de salida y suavizado de CC (1/2): por seguidor, rango de salida min/max 0..127 (invertible) y suavizado 0..0.95 (SPEC.md 5) en CcMapper, saneado retrocompatible (por defecto igual que antes), con tests
-- [ ] Rango de salida y suavizado de CC (2/2): controles de rango de salida y suavizado por seguidor en la UI de CC y guardado en perfil, e2e 375x812
+- [x] Rango de salida y suavizado de CC (2/2): controles de rango de salida y suavizado por seguidor en la UI de CC y guardado en perfil, e2e 375x812
 - [ ] Umbral de entrada minimo y maximo por seguidor de CC (SPEC.md 5): la entrada por debajo del minimo da el minimo de salida y por encima del maximo el maximo, con tests
 
 ## Fase 4. Configuracion y perfiles

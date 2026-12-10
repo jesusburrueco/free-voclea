@@ -1,5 +1,5 @@
 import { CHORD_MAPPINGS, CHORD_VARIANTS, type ChordMapping, type ChordVariant } from '../audio/chords';
-import { sanitizeCcSettings, type CcSettings } from '../audio/cc';
+import { MAX_SMOOTHING, sanitizeCcSettings, type CcRoute, type CcSettings } from '../audio/cc';
 import { sanitizeOutputSettings, type OutputSettings } from '../audio/router';
 import { SYNTH_PRESETS } from '../audio/synth';
 
@@ -39,6 +39,18 @@ function load(): PanelState {
 
 const num = (label: string, id: string, min: number, max: number): string =>
   `<div><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" /></div>`;
+
+const MAX_SMOOTHING_PCT = Math.round(MAX_SMOOTHING * 100);
+
+/** Controles de una ruta de CC: numero de CC, canal, rango de salida y suavizado (SPEC.md 5). */
+const ccRouteFields = (p: string, name: string): string => `
+    <div class="rejilla">
+      ${num(`CC del ${name}`, `${p}-cc`, 0, 127)}
+      ${num(`Canal del ${name}`, `${p}-ch`, 1, 16)}
+      ${num(`Salida minima del ${name}`, `${p}-min`, 0, 127)}
+      ${num(`Salida maxima del ${name}`, `${p}-max`, 0, 127)}
+      ${num(`Suavizado del ${name} (%)`, `${p}-suave`, 0, MAX_SMOOTHING_PCT)}
+    </div>`;
 
 /** Panel de melodia, acordes, rango, canales, presets y CC. Devuelve el estado vivo y avisa de cada cambio. */
 export interface PanelHosts {
@@ -85,19 +97,31 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
       <div class="rejilla">${DEGREES.map((d, i) => `<div><label for="o-grado-${i}">Grado ${d}</label><select id="o-grado-${i}">${variantOptions}</select></div>`).join('')}</div>
     </details>`;
   hosts.cc.innerHTML = `
+    <p class="pista">Si la salida minima es mayor que la maxima, el control se invierte. Mas suavizado responde mas lento.</p>
     <label class="interruptor"><input id="cc-env-on" type="checkbox" /><span>Volumen de la voz</span></label>
-    <div class="rejilla">
-      ${num('CC del volumen', 'cc-env-cc', 0, 127)}
-      ${num('Canal del volumen', 'cc-env-ch', 1, 16)}
-    </div>
+    ${ccRouteFields('cc-env', 'volumen')}
     <label class="interruptor"><input id="cc-tim-on" type="checkbox" /><span>Timbre (brillo de la vocal)</span></label>
-    <div class="rejilla">
-      ${num('CC del timbre', 'cc-tim-cc', 0, 127)}
-      ${num('Canal del timbre', 'cc-tim-ch', 1, 16)}
-    </div>`;
+    ${ccRouteFields('cc-tim', 'timbre')}`;
   const all = Object.values(hosts);
   const el = <T extends HTMLElement>(id: string): T => document.querySelector<T>(`#${id}`) as T;
   const n = (id: string): number => Number(el<HTMLInputElement>(id).value);
+
+  const writeRoute = (p: string, r: CcRoute): void => {
+    el<HTMLInputElement>(`${p}-on`).checked = r.on;
+    el<HTMLInputElement>(`${p}-cc`).value = String(r.controller);
+    el<HTMLInputElement>(`${p}-ch`).value = String(r.channel);
+    el<HTMLInputElement>(`${p}-min`).value = String(r.outMin);
+    el<HTMLInputElement>(`${p}-max`).value = String(r.outMax);
+    el<HTMLInputElement>(`${p}-suave`).value = String(Math.round(r.smoothing * 100));
+  };
+  const readRoute = (p: string): CcRoute => ({
+    on: el<HTMLInputElement>(`${p}-on`).checked,
+    controller: n(`${p}-cc`),
+    channel: n(`${p}-ch`),
+    outMin: n(`${p}-min`),
+    outMax: n(`${p}-max`),
+    smoothing: n(`${p}-suave`) / 100,
+  });
 
   const write = (): void => {
     const o = state.output;
@@ -118,13 +142,8 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     el<HTMLSelectElement>('o-bajo').value = o.chord.bass;
     el<HTMLInputElement>('o-bajo-oct').value = String(o.chord.bassOctaves);
     o.chord.variants.forEach((v, i) => (el<HTMLSelectElement>(`o-grado-${i}`).value = v));
-    const c = state.cc;
-    el<HTMLInputElement>('cc-env-on').checked = c.envelope.on;
-    el<HTMLInputElement>('cc-env-cc').value = String(c.envelope.controller);
-    el<HTMLInputElement>('cc-env-ch').value = String(c.envelope.channel);
-    el<HTMLInputElement>('cc-tim-on').checked = c.timbre.on;
-    el<HTMLInputElement>('cc-tim-cc').value = String(c.timbre.controller);
-    el<HTMLInputElement>('cc-tim-ch').value = String(c.timbre.channel);
+    writeRoute('cc-env', state.cc.envelope);
+    writeRoute('cc-tim', state.cc.timbre);
   };
 
   const read = (): void => {
@@ -148,10 +167,7 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
       },
     });
     state.presets = { melody: el<HTMLSelectElement>('o-preset-mel').value, chord: el<HTMLSelectElement>('o-preset-ac').value };
-    state.cc = sanitizeCcSettings({
-      envelope: { ...state.cc.envelope, on: el<HTMLInputElement>('cc-env-on').checked, controller: n('cc-env-cc'), channel: n('cc-env-ch') },
-      timbre: { ...state.cc.timbre, on: el<HTMLInputElement>('cc-tim-on').checked, controller: n('cc-tim-cc'), channel: n('cc-tim-ch') },
-    });
+    state.cc = sanitizeCcSettings({ envelope: readRoute('cc-env'), timbre: readRoute('cc-tim') });
     write();
     try {
       localStorage.setItem(KEY, JSON.stringify({ output: state.output, cc: state.cc, presets: state.presets }));
