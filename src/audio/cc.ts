@@ -7,6 +7,9 @@ export interface CcRoute {
   outMax: number;
   /** Suavizado 0..MAX_SMOOTHING: 0 sigue la voz al instante, mas alto responde mas lento. */
   smoothing: number;
+  /** Umbral de entrada (SPEC.md 5) en la escala 0..127 del seguidor: bajo inMin sale el minimo, sobre inMax el maximo. inMin < inMax. */
+  inMin: number;
+  inMax: number;
 }
 
 /** Suavizado maximo; por encima el control apenas se moveria. */
@@ -22,8 +25,8 @@ export interface CcSettings {
 }
 
 export const defaultCcSettings: CcSettings = {
-  envelope: { on: false, controller: 11, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING },
-  timbre: { on: false, controller: 74, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING },
+  envelope: { on: false, controller: 11, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING, inMin: 0, inMax: 127 },
+  timbre: { on: false, controller: 74, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING, inMin: 0, inMax: 127 },
 };
 
 export interface CcMessage {
@@ -45,17 +48,32 @@ export function scaleToRange(value: number, route: Pick<CcRoute, 'outMin' | 'out
   return clamp(route.outMin + t * (route.outMax - route.outMin), 0, 127);
 }
 
+/** Estira la entrada 0..127 para que inMin de 0 e inMax de 127, recortando fuera de ese tramo. */
+export function applyInputThreshold(value: number, route: Pick<CcRoute, 'inMin' | 'inMax'>): number {
+  if (!(route.inMax > route.inMin)) return Math.min(127, Math.max(0, value));
+  const t = (value - route.inMin) / (route.inMax - route.inMin);
+  return Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0)) * 127;
+}
+
 export function sanitizeCcSettings(
   raw: { envelope?: Partial<CcRoute>; timbre?: Partial<CcRoute> } | null | undefined,
 ): CcSettings {
-  const route = (r: Partial<CcRoute> | undefined, d: CcRoute): CcRoute => ({
-    on: r?.on === true,
-    controller: clamp(r?.controller ?? d.controller, 0, 127),
-    channel: clamp(r?.channel ?? d.channel, 1, 16),
-    outMin: clamp(r?.outMin ?? d.outMin, 0, 127),
-    outMax: clamp(r?.outMax ?? d.outMax, 0, 127),
-    smoothing: clampSmoothing(r?.smoothing, d.smoothing),
-  });
+  const route = (r: Partial<CcRoute> | undefined, d: CcRoute): CcRoute => {
+    let inMin = clamp(r?.inMin ?? d.inMin, 0, 127);
+    let inMax = clamp(r?.inMax ?? d.inMax, 0, 127);
+    // Un umbral vacio o invertido no tiene sentido: se vuelve al de por defecto.
+    if (inMax <= inMin) [inMin, inMax] = [d.inMin, d.inMax];
+    return {
+      on: r?.on === true,
+      controller: clamp(r?.controller ?? d.controller, 0, 127),
+      channel: clamp(r?.channel ?? d.channel, 1, 16),
+      outMin: clamp(r?.outMin ?? d.outMin, 0, 127),
+      outMax: clamp(r?.outMax ?? d.outMax, 0, 127),
+      smoothing: clampSmoothing(r?.smoothing, d.smoothing),
+      inMin,
+      inMax,
+    };
+  };
   return { envelope: route(raw?.envelope, defaultCcSettings.envelope), timbre: route(raw?.timbre, defaultCcSettings.timbre) };
 }
 
@@ -70,7 +88,7 @@ export function timbreToCc(centroidHz: number): number {
   return clamp((Math.log(centroidHz / 300) / Math.log(4000 / 300)) * 127, 0, 127);
 }
 
-/** Convierte nivel y timbre en mensajes CC suavizados, escalados al rango de salida y sin repeticiones. */
+/** Convierte nivel y timbre en mensajes CC con umbral de entrada, suavizados, escalados al rango de salida y sin repeticiones. */
 export class CcMapper {
   private settings: CcSettings = defaultCcSettings;
   private smooth = { envelope: 0, timbre: 0 };
@@ -91,7 +109,7 @@ export class CcMapper {
       const route = this.settings[key];
       if (!route.on) return;
       const alpha = this.alphaOverride ?? 1 - route.smoothing;
-      this.smooth[key] += (target - this.smooth[key]) * alpha;
+      this.smooth[key] += (applyInputThreshold(target, route) - this.smooth[key]) * alpha;
       const v = scaleToRange(frame.voiced ? this.smooth[key] : 0, route);
       if (!frame.voiced) this.smooth[key] = 0;
       if (v === this.last[key]) return;

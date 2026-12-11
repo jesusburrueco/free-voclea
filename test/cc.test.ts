@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CcMapper, DEFAULT_SMOOTHING, MAX_SMOOTHING, envelopeToCc, sanitizeCcSettings, scaleToRange, timbreToCc } from '../src/audio/cc';
+import { CcMapper, DEFAULT_SMOOTHING, applyInputThreshold, MAX_SMOOTHING, envelopeToCc, sanitizeCcSettings, scaleToRange, timbreToCc } from '../src/audio/cc';
 import { FEATURE_LEN, spectralCentroidHz } from '../src/beat/features';
 import { sine } from './fixtures/signals';
 
@@ -15,8 +15,8 @@ describe('CC', () => {
   });
   it('sanea ajustes', () => {
     const s = sanitizeCcSettings({ envelope: { on: true, controller: 999, channel: 0 } });
-    expect(s.envelope).toEqual({ on: true, controller: 127, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING });
-    expect(s.timbre).toEqual({ on: false, controller: 74, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING });
+    expect(s.envelope).toEqual({ on: true, controller: 127, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING, inMin: 0, inMax: 127 });
+    expect(s.timbre).toEqual({ on: false, controller: 74, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING, inMin: 0, inMax: 127 });
   });
   it('no manda nada si esta desactivado', () => {
     expect(new CcMapper().update({ db: -20, centroidHz: 1000, voiced: true })).toEqual([]);
@@ -75,5 +75,34 @@ describe('CC', () => {
     const slow = steps(0.9);
     expect(slow[0]).toBe(13);
     expect(slow[2] ?? 0).toBeLessThan(def[2] ?? 0);
+  });
+  it('el umbral de entrada estira el tramo util y recorta fuera de el', () => {
+    const r = { inMin: 32, inMax: 96 };
+    expect(applyInputThreshold(0, r)).toBe(0);
+    expect(applyInputThreshold(32, r)).toBe(0);
+    expect(applyInputThreshold(64, r)).toBeCloseTo(63.5);
+    expect(applyInputThreshold(96, r)).toBe(127);
+    expect(applyInputThreshold(127, r)).toBe(127);
+    expect(applyInputThreshold(50, { inMin: 0, inMax: 127 })).toBe(50);
+  });
+  it('sanea el umbral de entrada', () => {
+    const s = sanitizeCcSettings({
+      envelope: { inMin: -3, inMax: 400 } as never,
+      timbre: { inMin: 90, inMax: 40 } as never,
+    });
+    expect([s.envelope.inMin, s.envelope.inMax]).toEqual([0, 127]);
+    expect([s.timbre.inMin, s.timbre.inMax]).toEqual([0, 127]);
+    const ok = sanitizeCcSettings({ envelope: { inMin: 20, inMax: 100 } as never });
+    expect([ok.envelope.inMin, ok.envelope.inMax]).toEqual([20, 100]);
+  });
+  it('por debajo del umbral sale el minimo del rango y por encima el maximo', () => {
+    const m = new CcMapper(1);
+    // -30 dB = 64 de entrada; -20 dB = 95; -40 dB = 32.
+    m.setConfig(
+      sanitizeCcSettings({ envelope: { on: true, controller: 7, channel: 1, outMin: 10, outMax: 110, inMin: 40, inMax: 90 } as never }),
+    );
+    expect(m.update({ db: -40, centroidHz: 0, voiced: true })).toEqual([{ controller: 7, value: 10, channel: 1 }]);
+    expect(m.update({ db: -20, centroidHz: 0, voiced: true })).toEqual([{ controller: 7, value: 110, channel: 1 }]);
+    expect(m.update({ db: -30, centroidHz: 0, voiced: true })).toEqual([{ controller: 7, value: 58, channel: 1 }]);
   });
 });

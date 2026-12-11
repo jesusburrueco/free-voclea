@@ -114,7 +114,9 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     el<HTMLInputElement>(`${p}-max`).value = String(r.outMax);
     el<HTMLInputElement>(`${p}-suave`).value = String(Math.round(r.smoothing * 100));
   };
-  const readRoute = (p: string): CcRoute => ({
+  // Conserva los campos sin control en esta vista (umbral de entrada).
+  const readRoute = (p: string, prev: CcRoute): CcRoute => ({
+    ...prev,
     on: el<HTMLInputElement>(`${p}-on`).checked,
     controller: n(`${p}-cc`),
     channel: n(`${p}-ch`),
@@ -167,7 +169,7 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
       },
     });
     state.presets = { melody: el<HTMLSelectElement>('o-preset-mel').value, chord: el<HTMLSelectElement>('o-preset-ac').value };
-    state.cc = sanitizeCcSettings({ envelope: readRoute('cc-env'), timbre: readRoute('cc-tim') });
+    state.cc = sanitizeCcSettings({ envelope: readRoute('cc-env', state.cc.envelope), timbre: readRoute('cc-tim', state.cc.timbre) });
     write();
     try {
       localStorage.setItem(KEY, JSON.stringify({ output: state.output, cc: state.cc, presets: state.presets }));
