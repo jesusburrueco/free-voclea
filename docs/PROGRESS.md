@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-11 09:15
+- Tarea: Fase 3 "Umbral de entrada minimo y maximo por seguidor de CC" (SPEC.md 5).
+- Hecho: src/audio/cc.ts con `inMin`/`inMax` (0..127, inMin < inMax; vacio o invertido vuelve a 0..127) por ruta y `applyInputThreshold`, aplicado antes del suavizado y del rango de salida; por defecto igual que antes. output-panel.ts conserva el umbral al leer la UI. 3 tests nuevos en test/cc.test.ts. Sin UI nueva, por eso sin e2e nuevo; se anade la tarea de controles.
+- Verificacion: build, test (224), lint y e2e (34) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Controles de umbral de entrada por seguidor en la UI de CC, e2e 375x812.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-10 09:15
 - Tarea: Fase 3 "Rango de salida y suavizado de CC (2/2)": controles en la UI de CC y guardado en perfil.
 - Hecho: src/ui/output-panel.ts con "Salida minima", "Salida maxima" (0..127, invertible) y "Suavizado (%)" (0..95) por seguidor (volumen y timbre), pista de inversion; se guardan en `salida` (parte del perfil). 3 tests jsdom en test/output-panel-cc.test.ts y e2e nuevo e2e/cc-rango.spec.ts (limites, >= 44 px, persiste tras recargar).
