@@ -42,11 +42,13 @@ const num = (label: string, id: string, min: number, max: number): string =>
 
 const MAX_SMOOTHING_PCT = Math.round(MAX_SMOOTHING * 100);
 
-/** Controles de una ruta de CC: numero de CC, canal, rango de salida y suavizado (SPEC.md 5). */
+/** Controles de una ruta de CC: numero de CC, canal, umbral de entrada, rango de salida y suavizado (SPEC.md 5). */
 const ccRouteFields = (p: string, name: string): string => `
     <div class="rejilla">
       ${num(`CC del ${name}`, `${p}-cc`, 0, 127)}
       ${num(`Canal del ${name}`, `${p}-ch`, 1, 16)}
+      ${num(`Entrada minima del ${name}`, `${p}-inmin`, 0, 126)}
+      ${num(`Entrada maxima del ${name}`, `${p}-inmax`, 1, 127)}
       ${num(`Salida minima del ${name}`, `${p}-min`, 0, 127)}
       ${num(`Salida maxima del ${name}`, `${p}-max`, 0, 127)}
       ${num(`Suavizado del ${name} (%)`, `${p}-suave`, 0, MAX_SMOOTHING_PCT)}
@@ -97,6 +99,7 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
       <div class="rejilla">${DEGREES.map((d, i) => `<div><label for="o-grado-${i}">Grado ${d}</label><select id="o-grado-${i}">${variantOptions}</select></div>`).join('')}</div>
     </details>`;
   hosts.cc.innerHTML = `
+    <p class="pista">Bajo la entrada minima el control queda al minimo y sobre la entrada maxima, al maximo. La entrada minima debe ser menor que la maxima.</p>
     <p class="pista">Si la salida minima es mayor que la maxima, el control se invierte. Mas suavizado responde mas lento.</p>
     <label class="interruptor"><input id="cc-env-on" type="checkbox" /><span>Volumen de la voz</span></label>
     ${ccRouteFields('cc-env', 'volumen')}
@@ -110,11 +113,19 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     el<HTMLInputElement>(`${p}-on`).checked = r.on;
     el<HTMLInputElement>(`${p}-cc`).value = String(r.controller);
     el<HTMLInputElement>(`${p}-ch`).value = String(r.channel);
+    el<HTMLInputElement>(`${p}-inmin`).value = String(r.inMin);
+    el<HTMLInputElement>(`${p}-inmax`).value = String(r.inMax);
     el<HTMLInputElement>(`${p}-min`).value = String(r.outMin);
     el<HTMLInputElement>(`${p}-max`).value = String(r.outMax);
     el<HTMLInputElement>(`${p}-suave`).value = String(Math.round(r.smoothing * 100));
   };
-  // Conserva los campos sin control en esta vista (umbral de entrada).
+  // Un umbral de entrada vacio o invertido no se aplica: se conserva el anterior en vez de volver a 0..127.
+  const readThreshold = (p: string, prev: CcRoute): Pick<CcRoute, 'inMin' | 'inMax'> => {
+    const lim = (v: number): number => Math.min(127, Math.max(0, Math.round(Number.isFinite(v) ? v : -1)));
+    const inMin = lim(n(`${p}-inmin`));
+    const inMax = lim(n(`${p}-inmax`));
+    return inMax > inMin ? { inMin, inMax } : { inMin: prev.inMin, inMax: prev.inMax };
+  };
   const readRoute = (p: string, prev: CcRoute): CcRoute => ({
     ...prev,
     on: el<HTMLInputElement>(`${p}-on`).checked,
@@ -123,6 +134,7 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     outMin: n(`${p}-min`),
     outMax: n(`${p}-max`),
     smoothing: n(`${p}-suave`) / 100,
+    ...readThreshold(p, prev),
   });
 
   const write = (): void => {

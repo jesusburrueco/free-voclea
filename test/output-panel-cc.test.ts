@@ -49,3 +49,42 @@ describe('panel de CC: rango de salida y suavizado', () => {
     expect(input('cc-tim-max').value).toBe('64');
   });
 });
+
+describe('panel de CC: umbral de entrada', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('muestra 0..127 por defecto y lee el umbral por seguidor', () => {
+    const { panel, set, input } = setup();
+    expect(input('cc-env-inmin').value).toBe('0');
+    expect(input('cc-tim-inmax').value).toBe('127');
+    set('cc-env-inmin', '30');
+    set('cc-tim-inmax', '90');
+    const cc = panel.state().cc;
+    expect(cc.envelope).toMatchObject({ inMin: 30, inMax: 127 });
+    expect(cc.timbre).toMatchObject({ inMin: 0, inMax: 90 });
+    const stored = JSON.parse(localStorage.getItem('salida') ?? '{}') as { cc: PanelState['cc'] };
+    expect(stored.cc.envelope.inMin).toBe(30);
+    expect(stored.cc.timbre.inMax).toBe(90);
+  });
+
+  it('un umbral invertido o vacio conserva el anterior y limita fuera de 0..127', () => {
+    const { panel, set, input } = setup();
+    set('cc-env-inmin', '40');
+    set('cc-env-inmax', '20');
+    expect(panel.state().cc.envelope).toMatchObject({ inMin: 40, inMax: 127 });
+    expect(input('cc-env-inmax').value).toBe('127');
+    set('cc-env-inmin', '500');
+    expect(panel.state().cc.envelope).toMatchObject({ inMin: 40, inMax: 127 });
+    expect(input('cc-env-inmin').value).toBe('40');
+    set('cc-env-inmax', '300');
+    expect(panel.state().cc.envelope.inMax).toBe(127);
+  });
+
+  it('cambiar otro control no pierde el umbral', () => {
+    setup().set('cc-tim-inmin', '50');
+    const { panel, set, input } = setup();
+    expect(input('cc-tim-inmin').value).toBe('50');
+    set('cc-tim-cc', '20');
+    expect(panel.state().cc.timbre).toMatchObject({ controller: 20, inMin: 50, inMax: 127 });
+  });
+});
