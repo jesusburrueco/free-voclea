@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-15 09:20
+- Tarea: backlog sin `[ ]`; se anade en Fase 3 "Medidores de los seguidores de CC" (SPEC.md 5: cada seguidor se activa o puentea pulsando su medidor; la app no tenia medidores), partida en 2. Hecha la 1/2.
+- Hecho: src/audio/cc.ts con `CcMapper.levels()` (volumen y timbre 0..127 tras umbral, suavizado y rango), calculado tambien con el seguidor puenteado; los mensajes enviados no cambian. Al activar un seguidor su suavizado ya parte del nivel actual y no de 0. 3 tests nuevos en test/cc.test.ts (uno con fixture de seno). Sin UI nueva, por eso sin e2e nuevo.
+- Verificacion: build, test (230), lint y e2e (35) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Medidores de los seguidores de CC (2/2): medidor pulsable por seguidor en la UI de CC, e2e 375x812.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-14 09:30
 - Tarea: Fase 3 "Controles de umbral de entrada por seguidor en la UI de CC".
 - Hecho: src/ui/output-panel.ts con "Entrada minima" y "Entrada maxima" por seguidor (volumen y timbre), pista explicativa y guardado en `salida` (perfil). Un umbral invertido o vacio conserva el anterior en vez de volver a 0..127. 3 tests jsdom en test/output-panel-cc.test.ts y e2e nuevo e2e/cc-umbral.spec.ts (validacion, >= 44 px, persiste tras recargar, sin scroll horizontal).
