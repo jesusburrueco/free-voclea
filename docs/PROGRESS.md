@@ -10,6 +10,15 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-15 13:00
+- Tarea: auditoria semanal (diff de 7 dias, 11 commits: rango de salida, suavizado, umbral de entrada y niveles de CC, test del slot armado).
+- Hallazgos: CcMapper corre en el hilo principal pero solo mapea (sin deteccion), coste trivial por trama; sin cambios en el worklet ni en el AudioContext. `levels()` aun no tiene uso en src (lo usara la tarea 2/2 de medidores).
+- Hallazgos: en la UI de CC un campo vacio o no numerico se leia como 0: vaciar "Salida maxima" invertia el control en silencio, vaciar "Suavizado" lo dejaba a 0. El mismo patron sigue en los campos de melodia y acordes (anterior a esta semana).
+- Hallazgos: tests de cc.ts prueban valores concretos (no triviales); sin marcas ni rayas largas; e2e de CC comprueban >= 44 px y sin desborde a 375 px.
+- Arreglados: `nOr` en src/ui/output-panel.ts, un campo de CC vacio conserva el valor anterior; test jsdom nuevo en test/output-panel-cc.test.ts que fallaba sin el arreglo. PROGRESS.md con 15 entradas: no hace falta resumir.
+- Tareas creadas: AUDIT al principio de Fase 3 para los campos numericos de melodia y acordes.
+- Verificacion: build, test (231), lint y e2e (35) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium.
+
 ## 2026-12-15 09:20
 - Tarea: backlog sin `[ ]`; se anade en Fase 3 "Medidores de los seguidores de CC" (SPEC.md 5: cada seguidor se activa o puentea pulsando su medidor; la app no tenia medidores), partida en 2. Hecha la 1/2.
 - Hecho: src/audio/cc.ts con `CcMapper.levels()` (volumen y timbre 0..127 tras umbral, suavizado y rango), calculado tambien con el seguidor puenteado; los mensajes enviados no cambian. Al activar un seguidor su suavizado ya parte del nivel actual y no de 0. 3 tests nuevos en test/cc.test.ts (uno con fixture de seno). Sin UI nueva, por eso sin e2e nuevo.

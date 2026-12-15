@@ -43,6 +43,19 @@ describe('panel de CC: rango de salida y suavizado', () => {
     expect(stored.cc.timbre.smoothing).toBeCloseTo(0.95);
   });
 
+  it('un campo vacio conserva el valor anterior y no invierte el control', () => {
+    const { panel, set, input } = setup();
+    set('cc-env-max', '90');
+    set('cc-env-max', '');
+    set('cc-tim-suave', '');
+    set('cc-tim-cc', '');
+    const cc = panel.state().cc;
+    expect(cc.envelope.outMax).toBe(90);
+    expect(input('cc-env-max').value).toBe('90');
+    expect(cc.timbre.smoothing).toBeCloseTo(0.6);
+    expect(cc.timbre.controller).toBe(74);
+  });
+
   it('recupera lo guardado al montar de nuevo', () => {
     setup().set('cc-tim-max', '64');
     const { input } = setup();

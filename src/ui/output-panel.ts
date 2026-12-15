@@ -120,20 +120,25 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     el<HTMLInputElement>(`${p}-suave`).value = String(Math.round(r.smoothing * 100));
   };
   // Un umbral de entrada vacio o invertido no se aplica: se conserva el anterior en vez de volver a 0..127.
+  // Un campo vacio o no numerico (value '') conserva el valor anterior en vez de leerse como 0.
+  const nOr = (id: string, prev: number): number => {
+    const raw = el<HTMLInputElement>(id).value.trim();
+    return raw === '' ? prev : Number(raw);
+  };
   const readThreshold = (p: string, prev: CcRoute): Pick<CcRoute, 'inMin' | 'inMax'> => {
     const lim = (v: number): number => Math.min(127, Math.max(0, Math.round(Number.isFinite(v) ? v : -1)));
-    const inMin = lim(n(`${p}-inmin`));
-    const inMax = lim(n(`${p}-inmax`));
+    const inMin = lim(nOr(`${p}-inmin`, prev.inMin));
+    const inMax = lim(nOr(`${p}-inmax`, prev.inMax));
     return inMax > inMin ? { inMin, inMax } : { inMin: prev.inMin, inMax: prev.inMax };
   };
   const readRoute = (p: string, prev: CcRoute): CcRoute => ({
     ...prev,
     on: el<HTMLInputElement>(`${p}-on`).checked,
-    controller: n(`${p}-cc`),
-    channel: n(`${p}-ch`),
-    outMin: n(`${p}-min`),
-    outMax: n(`${p}-max`),
-    smoothing: n(`${p}-suave`) / 100,
+    controller: nOr(`${p}-cc`, prev.controller),
+    channel: nOr(`${p}-ch`, prev.channel),
+    outMin: nOr(`${p}-min`, prev.outMin),
+    outMax: nOr(`${p}-max`, prev.outMax),
+    smoothing: nOr(`${p}-suave`, prev.smoothing * 100) / 100,
     ...readThreshold(p, prev),
   });
 
