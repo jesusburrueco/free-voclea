@@ -88,11 +88,17 @@ export function timbreToCc(centroidHz: number): number {
   return clamp((Math.log(centroidHz / 300) / Math.log(4000 / 300)) * 127, 0, 127);
 }
 
+export type CcFollower = 'envelope' | 'timbre';
+
+/** Nivel actual de cada seguidor en 0..127 (tras umbral, suavizado y rango de salida), para los medidores. */
+export type CcLevels = Record<CcFollower, number>;
+
 /** Convierte nivel y timbre en mensajes CC con umbral de entrada, suavizados, escalados al rango de salida y sin repeticiones. */
 export class CcMapper {
   private settings: CcSettings = defaultCcSettings;
   private smooth = { envelope: 0, timbre: 0 };
   private last: { envelope: number; timbre: number } = { envelope: -1, timbre: -1 };
+  private level: CcLevels = { envelope: 0, timbre: 0 };
 
   /** `alphaOverride` fija el coeficiente de suavizado (1 = sin suavizar) e ignora el de cada ruta. */
   constructor(private readonly alphaOverride?: number) {}
@@ -102,17 +108,25 @@ export class CcMapper {
     this.last = { envelope: -1, timbre: -1 };
   }
 
+  /**
+   * Nivel de cada seguidor en la ultima trama. Se calcula tambien con el seguidor puenteado,
+   * para que su medidor muestre lo que mandaria; solo los activos envian mensajes.
+   */
+  levels(): CcLevels {
+    return { ...this.level };
+  }
+
   /** Un paso por trama. Cuando no hay voz se manda el minimo del rango una sola vez. */
   update(frame: { db: number; centroidHz: number; voiced: boolean }): CcMessage[] {
     const out: CcMessage[] = [];
-    const step = (key: 'envelope' | 'timbre', target: number): void => {
+    const step = (key: CcFollower, target: number): void => {
       const route = this.settings[key];
-      if (!route.on) return;
       const alpha = this.alphaOverride ?? 1 - route.smoothing;
       this.smooth[key] += (applyInputThreshold(target, route) - this.smooth[key]) * alpha;
       const v = scaleToRange(frame.voiced ? this.smooth[key] : 0, route);
       if (!frame.voiced) this.smooth[key] = 0;
-      if (v === this.last[key]) return;
+      this.level[key] = v;
+      if (!route.on || v === this.last[key]) return;
       this.last[key] = v;
       out.push({ controller: route.controller, value: v, channel: route.channel });
     };

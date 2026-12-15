@@ -57,6 +57,8 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Rango de salida y suavizado de CC (2/2): controles de rango de salida y suavizado por seguidor en la UI de CC y guardado en perfil, e2e 375x812
 - [x] Umbral de entrada minimo y maximo por seguidor de CC (SPEC.md 5): la entrada por debajo del minimo da el minimo de salida y por encima del maximo el maximo, con tests
 - [x] Controles de umbral de entrada por seguidor en la UI de CC (minimo y maximo, guardado en perfil), e2e 375x812
+- [x] Medidores de los seguidores de CC (1/2): CcMapper expone el nivel actual 0..127 de cada seguidor (tras umbral, suavizado y rango) aunque este puenteado, sin cambiar los mensajes enviados, con tests
+- [ ] Medidores de los seguidores de CC (2/2): un medidor por seguidor en la UI de CC que se ilumina con su nivel y que al pulsarlo activa o puentea el seguidor (SPEC.md 5), guardado en perfil, e2e 375x812
 
 ## Fase 4. Configuracion y perfiles
 - [x] Perfiles guardados (IndexedDB), exportar/importar JSON

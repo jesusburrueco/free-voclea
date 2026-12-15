@@ -105,4 +105,37 @@ describe('CC', () => {
     expect(m.update({ db: -20, centroidHz: 0, voiced: true })).toEqual([{ controller: 7, value: 110, channel: 1 }]);
     expect(m.update({ db: -30, centroidHz: 0, voiced: true })).toEqual([{ controller: 7, value: 58, channel: 1 }]);
   });
+  it('expone el nivel de cada seguidor aunque este puenteado y sin enviar nada', () => {
+    const m = new CcMapper(1);
+    expect(m.levels()).toEqual({ envelope: 0, timbre: 0 });
+    // Ambos puenteados: hay nivel pero ningun mensaje.
+    expect(m.update({ db: -10, centroidHz: 4000, voiced: true })).toEqual([]);
+    expect(m.levels()).toEqual({ envelope: 127, timbre: 127 });
+    m.setConfig(sanitizeCcSettings({ envelope: { on: true, controller: 7, channel: 1, outMin: 10, outMax: 110, inMin: 40, inMax: 90 } as never }));
+    // -30 dB = 64 de entrada; el medidor coincide con el valor enviado.
+    expect(m.update({ db: -30, centroidHz: 300, voiced: true })).toEqual([{ controller: 7, value: 58, channel: 1 }]);
+    expect(m.levels()).toEqual({ envelope: 58, timbre: 0 });
+    // Al callar el medidor baja al minimo del rango.
+    m.update({ db: -10, centroidHz: 4000, voiced: false });
+    expect(m.levels()).toEqual({ envelope: 10, timbre: 0 });
+  });
+  it('el medidor sigue el suavizado y no comparte el objeto interno', () => {
+    const m = new CcMapper();
+    m.setConfig(sanitizeCcSettings({ envelope: { smoothing: 0.9 } as never }));
+    m.update({ db: -10, centroidHz: 0, voiced: true });
+    const a = m.levels();
+    expect(a.envelope).toBe(13);
+    m.update({ db: -10, centroidHz: 0, voiced: true });
+    expect(a.envelope).toBe(13);
+    expect(m.levels().envelope).toBeGreaterThan(13);
+  });
+  it('los niveles con un fixture de seno siguen la envolvente', () => {
+    const m = new CcMapper(1);
+    const x = sine(440, 0.1, 0.5);
+    let sum = 0;
+    for (const v of x) sum += v * v;
+    const db = 20 * Math.log10(Math.sqrt(sum / x.length));
+    m.update({ db, centroidHz: 0, voiced: true });
+    expect(m.levels().envelope).toBe(envelopeToCc(db));
+  });
 });
