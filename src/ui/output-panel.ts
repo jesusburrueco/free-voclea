@@ -107,7 +107,12 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     ${ccRouteFields('cc-tim', 'timbre')}`;
   const all = Object.values(hosts);
   const el = <T extends HTMLElement>(id: string): T => document.querySelector<T>(`#${id}`) as T;
-  const n = (id: string): number => Number(el<HTMLInputElement>(id).value);
+  // Un campo numerico vacio o no numerico (value '') conserva el valor anterior en vez de leerse como 0.
+  const nOr = (id: string, prev: number): number => {
+    const raw = el<HTMLInputElement>(id).value.trim();
+    const v = raw === '' ? NaN : Number(raw);
+    return Number.isFinite(v) ? v : prev;
+  };
 
   const writeRoute = (p: string, r: CcRoute): void => {
     el<HTMLInputElement>(`${p}-on`).checked = r.on;
@@ -120,11 +125,6 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     el<HTMLInputElement>(`${p}-suave`).value = String(Math.round(r.smoothing * 100));
   };
   // Un umbral de entrada vacio o invertido no se aplica: se conserva el anterior en vez de volver a 0..127.
-  // Un campo vacio o no numerico (value '') conserva el valor anterior en vez de leerse como 0.
-  const nOr = (id: string, prev: number): number => {
-    const raw = el<HTMLInputElement>(id).value.trim();
-    return raw === '' ? prev : Number(raw);
-  };
   const readThreshold = (p: string, prev: CcRoute): Pick<CcRoute, 'inMin' | 'inMax'> => {
     const lim = (v: number): number => Math.min(127, Math.max(0, Math.round(Number.isFinite(v) ? v : -1)));
     const inMin = lim(nOr(`${p}-inmin`, prev.inMin));
@@ -166,22 +166,23 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
   };
 
   const read = (): void => {
+    const o = state.output;
     state.output = sanitizeOutputSettings({
       melody: el<HTMLInputElement>('o-melodia').checked,
       chords: el<HTMLInputElement>('o-acordes').checked,
-      octave: n('o-octava'),
-      transpose: n('o-transp'),
-      chordOctave: n('o-octacordes'),
-      rangeLow: n('o-min'),
-      rangeHigh: n('o-max'),
-      melodyChannel: n('o-canal-mel'),
-      chordChannel: n('o-canal-ac'),
+      octave: nOr('o-octava', o.octave),
+      transpose: nOr('o-transp', o.transpose),
+      chordOctave: nOr('o-octacordes', o.chordOctave),
+      rangeLow: nOr('o-min', o.rangeLow),
+      rangeHigh: nOr('o-max', o.rangeHigh),
+      melodyChannel: nOr('o-canal-mel', o.melodyChannel),
+      chordChannel: nOr('o-canal-ac', o.chordChannel),
       chord: {
         mapping: el<HTMLSelectElement>('o-mapeo').value as ChordMapping,
         inversion: Number(el<HTMLSelectElement>('o-inv').value) as 0 | 1 | 2,
         voicing: el<HTMLSelectElement>('o-ap').value as 'close' | 'open',
         bass: el<HTMLSelectElement>('o-bajo').value as 'off' | 'follow' | 'fixed',
-        bassOctaves: n('o-bajo-oct'),
+        bassOctaves: nOr('o-bajo-oct', o.chord.bassOctaves),
         variants: DEGREES.map((_, i) => el<HTMLSelectElement>(`o-grado-${i}`).value as ChordVariant),
       },
     });

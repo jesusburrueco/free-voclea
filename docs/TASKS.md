@@ -42,7 +42,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Ejemplos por trigger (SPEC.md 3): maximo 12 ejemplos por sonido (antes 20, se conservan los 12 mas recientes) y fila de 12 indicadores por sonido que se iluminan con cada ejemplo, con tests y e2e 375x812
 
 ## Fase 3. Acordes y control expresivo
-- [ ] AUDIT: src/ui/output-panel.ts lee los campos numericos de melodia y acordes (octava, transposicion, rango, canales, octavas del bajo) con `Number(value)`: un campo vacio o no numerico se lee como 0 (canal 0 pasa a 1, rango 0 recorta casi todo). Conservar el valor anterior como ya hacen los de CC (`nOr`); test jsdom
+- [x] AUDIT: src/ui/output-panel.ts lee los campos numericos de melodia y acordes (octava, transposicion, rango, canales, octavas del bajo) con `Number(value)`: un campo vacio o no numerico se lee como 0 (canal 0 pasa a 1, rango 0 recorta casi todo). Conservar el valor anterior como ya hacen los de CC (`nOr`); test jsdom
 - [x] Modo acordes: generar acordes diatonicos a partir de la nota cantada, voicings e inversiones
 - [x] CC por envolvente de volumen y por timbre/vocal (mapeo configurable)
 - [x] Octava, transposicion, rango de notas permitido
