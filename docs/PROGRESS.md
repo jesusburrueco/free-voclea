@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-16 09:10
+- Tarea: Fase 3 "AUDIT: campos numericos de melodia y acordes leidos con Number(value)".
+- Hecho: src/ui/output-panel.ts lee octava, transposicion, octava de acordes, rango, canales y octavas del bajo con `nOr` (valor anterior si el campo esta vacio o no es numerico); `nOr` ahora tambien ignora valores no finitos. 5 tests jsdom en test/output-panel-output.test.ts (4 fallaban sin el arreglo). Sin UI nueva, por eso sin e2e nuevo.
+- Verificacion: build, test (236), lint y e2e (35) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Medidores de los seguidores de CC (2/2): medidor pulsable por seguidor en la UI de CC, e2e 375x812.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-15 13:00
 - Tarea: auditoria semanal (diff de 7 dias, 11 commits: rango de salida, suavizado, umbral de entrada y niveles de CC, test del slot armado).
 - Hallazgos: CcMapper corre en el hilo principal pero solo mapea (sin deteccion), coste trivial por trama; sin cambios en el worklet ni en el AudioContext. `levels()` aun no tiene uso en src (lo usara la tarea 2/2 de medidores).
