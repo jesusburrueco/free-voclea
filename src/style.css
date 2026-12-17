@@ -342,6 +342,43 @@ label.sonido input {
   width: 100%;
 }
 
+/* Medidor de cada seguidor de CC: pulsarlo activa o puentea el seguidor */
+.seguidor-cc {
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+}
+.seguidor-cc > span:first-of-type {
+  flex: 1 1 100%;
+}
+.interruptor .medidor-cc,
+.interruptor .medidor-cc .relleno {
+  min-height: 0;
+  margin: 0;
+}
+.interruptor .medidor-cc::after,
+.interruptor .medidor-cc .relleno::after {
+  content: none;
+}
+.interruptor .medidor-cc {
+  display: block;
+  flex: 1 1 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  overflow: hidden;
+  opacity: 0.45;
+}
+.interruptor .medidor-cc .relleno {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.seguidor-cc input:checked ~ .medidor-cc {
+  opacity: 1;
+}
+
 /* Boton principal */
 .heroe {
   display: flex;

@@ -1,5 +1,5 @@
 import { CHORD_MAPPINGS, CHORD_VARIANTS, type ChordMapping, type ChordVariant } from '../audio/chords';
-import { MAX_SMOOTHING, sanitizeCcSettings, type CcRoute, type CcSettings } from '../audio/cc';
+import { MAX_SMOOTHING, sanitizeCcSettings, type CcFollower, type CcLevels, type CcRoute, type CcSettings } from '../audio/cc';
 import { sanitizeOutputSettings, type OutputSettings } from '../audio/router';
 import { SYNTH_PRESETS } from '../audio/synth';
 
@@ -40,6 +40,15 @@ function load(): PanelState {
 const num = (label: string, id: string, min: number, max: number): string =>
   `<div><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" /></div>`;
 
+/**
+ * Interruptor de un seguidor de CC con su medidor (SPEC.md 5): la barra muestra el nivel actual
+ * y pulsarla (todo el bloque es el interruptor) activa o puentea el seguidor.
+ */
+const ccFollowerSwitch = (p: string, label: string, name: string): string => `
+    <label class="interruptor seguidor-cc"><input id="${p}-on" type="checkbox" /><span>${label}</span>
+      <span class="medidor-cc" id="${p}-nivel" role="meter" aria-label="Nivel del ${name}" aria-valuemin="0" aria-valuemax="127" aria-valuenow="0"><span class="relleno"></span></span>
+    </label>`;
+
 const MAX_SMOOTHING_PCT = Math.round(MAX_SMOOTHING * 100);
 
 /** Controles de una ruta de CC: numero de CC, canal, umbral de entrada, rango de salida y suavizado (SPEC.md 5). */
@@ -63,7 +72,14 @@ export interface PanelHosts {
   cc: HTMLElement;
 }
 
-export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState) => void): { state: () => PanelState; setRange(low: number, high: number): void } {
+export interface OutputPanel {
+  state: () => PanelState;
+  setRange(low: number, high: number): void;
+  /** Pinta el nivel 0..127 de cada seguidor de CC en su medidor. */
+  setCcLevels(levels: CcLevels): void;
+}
+
+export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState) => void): OutputPanel {
   const state = load();
   hosts.quick.innerHTML = `
     <label class="chip"><input id="o-melodia" type="checkbox" /><span>Melodia</span></label>
@@ -101,9 +117,10 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
   hosts.cc.innerHTML = `
     <p class="pista">Bajo la entrada minima el control queda al minimo y sobre la entrada maxima, al maximo. La entrada minima debe ser menor que la maxima.</p>
     <p class="pista">Si la salida minima es mayor que la maxima, el control se invierte. Mas suavizado responde mas lento.</p>
-    <label class="interruptor"><input id="cc-env-on" type="checkbox" /><span>Volumen de la voz</span></label>
+    <p class="pista">Cada barra muestra el nivel del seguidor. Pulsala para activarlo o puentearlo: puenteado se sigue midiendo pero no envia CC.</p>
+    ${ccFollowerSwitch('cc-env', 'Volumen de la voz', 'volumen')}
     ${ccRouteFields('cc-env', 'volumen')}
-    <label class="interruptor"><input id="cc-tim-on" type="checkbox" /><span>Timbre (brillo de la vocal)</span></label>
+    ${ccFollowerSwitch('cc-tim', 'Timbre (brillo de la vocal)', 'timbre')}
     ${ccRouteFields('cc-tim', 'timbre')}`;
   const all = Object.values(hosts);
   const el = <T extends HTMLElement>(id: string): T => document.querySelector<T>(`#${id}`) as T;
@@ -197,7 +214,23 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     onChange(state);
   };
 
+  const meters: Record<CcFollower, { el: HTMLElement; fill: HTMLElement; value: number }> = {
+    envelope: { el: el('cc-env-nivel'), fill: el('cc-env-nivel').firstElementChild as HTMLElement, value: -1 },
+    timbre: { el: el('cc-tim-nivel'), fill: el('cc-tim-nivel').firstElementChild as HTMLElement, value: -1 },
+  };
+  const setCcLevels = (levels: CcLevels): void => {
+    for (const key of ['envelope', 'timbre'] as const) {
+      const m = meters[key];
+      const v = Math.min(127, Math.max(0, Math.round(Number.isFinite(levels[key]) ? levels[key] : 0)));
+      if (v === m.value) continue;
+      m.value = v;
+      m.el.setAttribute('aria-valuenow', String(v));
+      m.fill.style.transform = `scaleX(${v / 127})`;
+    }
+  };
+
   write();
+  setCcLevels({ envelope: 0, timbre: 0 });
   for (const h of all) h.addEventListener('change', read);
   return {
     state: () => state,
@@ -206,5 +239,6 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
       el<HTMLInputElement>('o-max').value = String(high);
       read();
     },
+    setCcLevels,
   };
 }

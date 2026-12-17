@@ -409,6 +409,7 @@ if (app) {
         engineInput = null;
         if (reanudar) reanudar.hidden = true;
         triggers.onEngineStop();
+        panel.setCcLevels({ envelope: 0, timbre: 0 });
         heldNote = null;
         // El worklet ya no informa: limpiar a mano la nota y el acorde que quedaron marcados.
         keyboard.setActive(null);
@@ -464,6 +465,7 @@ if (app) {
           }
           applyBend(freq ?? 0);
           for (const m of cc.update({ db: toDb(rms), centroidHz: centroid ?? 0, voiced: heldNote !== null })) midi?.sendCc(m.controller, m.value, m.channel);
+          panel.setCcLevels(cc.levels());
           status.dataset['activo'] = '1';
           delete status.dataset['error'];
         }, input || undefined, { onHit: triggers.onHit, onExample: triggers.onExample }, (state) => {
