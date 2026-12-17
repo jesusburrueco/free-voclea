@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-17 09:10
+- Tarea: Fase 3 "Medidores de los seguidores de CC (2/2)".
+- Hecho: src/ui/output-panel.ts con una barra `role="meter"` por seguidor dentro de su interruptor (pulsarla activa o puentea el seguidor, guardado en `salida`) y `setCcLevels`; src/main.ts la alimenta con `cc.levels()` en cada trama y la pone a 0 al parar el micro. Estilos en src/style.css. 3 tests jsdom en test/output-panel-medidor.test.ts y e2e/cc-medidor.spec.ts (toque, >= 44 px, persiste tras recargar, sin scroll horizontal).
+- Verificacion: build, test (239), lint y e2e (36) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Capturas: artifacts/cc-medidor.png (y cc-rango, cc-umbral actualizadas).
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Fase 3 sin `[ ]`; la siguiente sesion debe anadir tarea o pasar a la fase pendiente mas baja.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-16 09:10
 - Tarea: Fase 3 "AUDIT: campos numericos de melodia y acordes leidos con Number(value)".
 - Hecho: src/ui/output-panel.ts lee octava, transposicion, octava de acordes, rango, canales y octavas del bajo con `nOr` (valor anterior si el campo esta vacio o no es numerico); `nOr` ahora tambien ignora valores no finitos. 5 tests jsdom en test/output-panel-output.test.ts (4 fallaban sin el arreglo). Sin UI nueva, por eso sin e2e nuevo.
