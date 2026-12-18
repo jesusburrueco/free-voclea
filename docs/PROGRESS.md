@@ -12,7 +12,7 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 
 ## 2026-12-18 09:15
 - Tarea: backlog sin `[ ]`; se anade en Fase 3 "Seguidores de vocal aaa, ooo, eee" (SPEC.md 5: tres seguidores de vocal mas el de amplitud; la app solo tenia volumen y timbre), partida en 3. Hecha la 1/3.
-- Hecho: src/audio/vowel.ts con estimador propio (FFT de 1024, energia en tres bandas, rasgos de apertura y anterioridad en dB, rampas a 0..127) sin reservas de memoria por llamada. Generador `vowel` y fixtures vowel-aaa/ooo/eee.wav en test/fixtures. 9 tests en test/vowel.test.ts (fixtures, f0 de 110 a 300 Hz, silencio, determinismo). Sin UI nueva, por eso sin e2e nuevo.
+- Hecho: src/audio/vowel.ts con estimador propio (FFT de 1024, energia en tres bandas, rasgos de apertura y anterioridad en dB, rampas a 0..127) sin reservas de memoria por llamada. Generador `vowel` y fixtures vowel-aaa/ooo/eee.wav en test/fixtures. 8 tests en test/vowel.test.ts (fixtures, f0 de 110 a 300 Hz, silencio, determinismo). Sin UI nueva, por eso sin e2e nuevo.
 - Verificacion: build, test (250), lint y e2e (36) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
 - Preview Vercel: produccion no comprobada (red, proxy 403).
 - Siguiente: Seguidores de vocal (2/3): niveles de vocal en el worklet y tres rutas de vocal en CcMapper, con tests.
