@@ -34,6 +34,41 @@ export function noise(seconds: number, seed = 1, amp = 0.5, rate = FIXTURE_RATE)
   return out;
 }
 
+/**
+ * Vocal sintetica: armonicos de f0 con inclinacion de -6 dB/octava, filtrados por resonancias en
+ * los formantes dados (Hz, ancho de banda fijo). Aproximacion propia para tests de seguidores de vocal.
+ */
+export function vowel(formants: readonly number[], seconds: number, f0 = 150, amp = 0.5, rate = FIXTURE_RATE): Float32Array {
+  const n = Math.round(seconds * rate);
+  const out = new Float32Array(n);
+  const gains: number[] = [];
+  for (let h = 1; h * f0 < rate / 2; h++) {
+    const f = h * f0;
+    let g = 0;
+    formants.forEach((fc, i) => {
+      const bw = 80 + 40 * i;
+      g += (1 / (1 + ((f - fc) / (bw / 2)) ** 2)) * 0.7 ** i;
+    });
+    gains.push(g / h);
+  }
+  let peak = 0;
+  for (let i = 0; i < n; i++) {
+    let v = 0;
+    for (let h = 0; h < gains.length; h++) v += (gains[h] ?? 0) * Math.sin((2 * Math.PI * f0 * (h + 1) * i) / rate);
+    out[i] = v;
+    peak = Math.max(peak, Math.abs(v));
+  }
+  if (peak > 0) for (let i = 0; i < n; i++) out[i] = ((out[i] ?? 0) / peak) * amp;
+  return out;
+}
+
+/** Formantes F1, F2, F3 aproximados (voz adulta) de las vocales de los seguidores. */
+export const VOWEL_FORMANTS = {
+  aaa: [750, 1200, 2600],
+  ooo: [350, 750, 2500],
+  eee: [280, 2250, 2900],
+} as const;
+
 /** WAV PCM de 16 bits, mono. */
 export function encodeWav(samples: Float32Array, rate = FIXTURE_RATE): Uint8Array {
   const buf = new ArrayBuffer(44 + samples.length * 2);
@@ -74,4 +109,7 @@ export const FIXTURES: Record<string, () => Float32Array> = {
   'sine-880.wav': () => sine(880, 1),
   'sweep-100-1000.wav': () => sweep(100, 1000, 2),
   'noise-white.wav': () => noise(1),
+  'vowel-aaa.wav': () => vowel(VOWEL_FORMANTS.aaa, 0.5),
+  'vowel-ooo.wav': () => vowel(VOWEL_FORMANTS.ooo, 0.5),
+  'vowel-eee.wav': () => vowel(VOWEL_FORMANTS.eee, 0.5),
 };
