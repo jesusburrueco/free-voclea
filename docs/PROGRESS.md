@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-23 09:10
+- Tarea: Fase 3 "Seguidores de vocal aaa, ooo, eee (2/3)".
+- Hecho: capture-processor.ts calcula los niveles de vocal solo si algun seguidor de vocal esta activo (mensaje `vowels`, `engine.setVowels`, null en silencio). CcMapper con rutas aaa, ooo y eee (CC 1, 2 y 4, puenteadas por defecto); los perfiles antiguos no cambian y output-panel.ts conserva las rutas al leer la UI. 8 tests nuevos (test/capture-vowels.test.ts ejecuta el worklet real con las fixtures); perf.test.ts incluye centroide y vocales en el peor caso. Sin UI nueva, por eso sin e2e nuevo.
+- Verificacion: build, test (258), lint y e2e (36, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Seguidores de vocal (3/3): controles y medidores en la UI de CC, e2e 375x812. Con los tres seguidores puenteados el worklet no mide vocales y sus medidores quedarian a 0: decidir si se mide tambien con el panel de CC abierto.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-18 09:15
 - Tarea: backlog sin `[ ]`; se anade en Fase 3 "Seguidores de vocal aaa, ooo, eee" (SPEC.md 5: tres seguidores de vocal mas el de amplitud; la app solo tenia volumen y timbre), partida en 3. Hecha la 1/3.
 - Hecho: src/audio/vowel.ts con estimador propio (FFT de 1024, energia en tres bandas, rasgos de apertura y anterioridad en dB, rampas a 0..127) sin reservas de memoria por llamada. Generador `vowel` y fixtures vowel-aaa/ooo/eee.wav en test/fixtures. 8 tests en test/vowel.test.ts (fixtures, f0 de 110 a 300 Hz, silencio, determinismo). Sin UI nueva, por eso sin e2e nuevo.
