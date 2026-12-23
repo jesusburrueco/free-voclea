@@ -11,7 +11,7 @@ import { calibrationFor, calibrationInput, calibrationOnSelect, deviceOptionLabe
 import { mountTriggers } from './ui/triggers';
 import { mountChordSuggest } from './ui/chord-suggest-panel';
 import { mountOutputPanel, type PanelState } from './ui/output-panel';
-import { CcMapper } from './audio/cc';
+import { CcMapper, vowelsActive } from './audio/cc';
 import { PitchWheel } from './ui/wheel';
 import { MuteKeyboard } from './ui/keyboard';
 import { BEND_CENTER, BEND_MODES, BEND_TARGETS, bendAffects, bendForMode, type BendMode, type BendTarget, BEND_RANGE_DEFAULT, BEND_RANGE_MAX, BEND_RANGE_MIN, bendValue, clampBendRange } from './audio/bend';
@@ -180,6 +180,7 @@ if (app) {
     for (const ev of engine.setOutput(st.output)) midi?.sendOut(ev);
     engine.setPresets(st.presets.melody, st.presets.chord);
     engine.setCentroid(st.cc.timbre.on);
+    engine.setVowels(vowelsActive(st.cc));
   };
   const panel = mountOutputPanel(
     {
@@ -425,7 +426,7 @@ if (app) {
         // iOS: crear y reanudar el contexto aqui, de forma sincrona, antes del import diferido.
         const opened = openAudioContext();
         const input = select?.value ?? '';
-        engine = await withOpenedContext(opened, async (ctxOpened) => (await import('./audio/engine')).startEngine(({ rms, freq, clarity, events, out, centroid }) => {
+        engine = await withOpenedContext(opened, async (ctxOpened) => (await import('./audio/engine')).startEngine(({ rms, freq, clarity, events, out, centroid, vowels }) => {
           meter.value = toDb(rms);
           button.style.setProperty('--nivel', String(Math.min(1, Math.max(0, (toDb(rms) + 60) / 50))));
           setup.feed({ db: toDb(rms), freq: freq ?? 0, clarity: clarity ?? 0 });
@@ -464,7 +465,7 @@ if (app) {
             }
           }
           applyBend(freq ?? 0);
-          for (const m of cc.update({ db: toDb(rms), centroidHz: centroid ?? 0, voiced: heldNote !== null })) midi?.sendCc(m.controller, m.value, m.channel);
+          for (const m of cc.update({ db: toDb(rms), centroidHz: centroid ?? 0, vowels, voiced: heldNote !== null })) midi?.sendCc(m.controller, m.value, m.channel);
           panel.setCcLevels(cc.levels());
           status.dataset['activo'] = '1';
           delete status.dataset['error'];

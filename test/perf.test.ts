@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { detectPitch } from '../src/audio/pitch';
 import { measureLevel } from '../src/audio/level';
-import { FEATURE_LEN, extractFeatures } from '../src/beat/features';
+import { analyzeVowels } from '../src/audio/vowel';
+import { FEATURE_LEN, extractFeatures, spectralCentroidHz } from '../src/beat/features';
 import { OnsetDetector } from '../src/beat/onset';
 import { ANALYSIS_WINDOW, REPORT_RATE } from '../src/audio/latency';
 import { noise, sine } from './fixtures/signals';
@@ -17,7 +18,7 @@ function timeMs(fn: () => void, runs: number): number {
   return (performance.now() - t0) / runs;
 }
 
-// El centroide espectral solo se calcula con el CC de timbre activo y cuesta lo mismo que un golpe.
+// El centroide y las vocales solo se calculan con su CC activo; el peor caso los incluye.
 describe('presupuesto de CPU del worklet', () => {
   it('el trabajo de un segundo de audio cabe en el 30% de un segundo en gama media', () => {
     const win = sine(220, 0.1, 0.5, RATE).slice(0, ANALYSIS_WINDOW);
@@ -25,9 +26,12 @@ describe('presupuesto de CPU del worklet', () => {
     const det = new OnsetDetector(RATE);
     // Peor caso: ruido sin tono obliga a YIN a recorrer todos los retardos.
     const rough = noise(0.1, 7, 0.3).slice(0, ANALYSIS_WINDOW);
+    const vowels = { aaa: 0, ooo: 0, eee: 0 };
     const report = timeMs(() => {
       measureLevel(rough);
       detectPitch(rough, RATE);
+      spectralCentroidHz(rough, RATE);
+      analyzeVowels(rough, RATE, vowels);
     }, 40);
     const perBlock = timeMs(() => void det.process(block), 2000);
     const hit = timeMs(() => void extractFeatures(win.subarray(0, FEATURE_LEN), RATE), 40);

@@ -1,3 +1,5 @@
+import type { Vowel, VowelLevels } from './vowel';
+
 export interface CcRoute {
   on: boolean;
   controller: number;
@@ -22,11 +24,32 @@ export interface CcSettings {
   envelope: CcRoute;
   /** Brillo del timbre (centroide espectral: vocales cerradas a abiertas). */
   timbre: CcRoute;
+  /** Seguidores de vocal (SPEC.md 5): abierta, cerrada posterior y cerrada anterior. */
+  aaa: CcRoute;
+  ooo: CcRoute;
+  eee: CcRoute;
 }
+
+/** Seguidores de vocal. La lista va aqui para no cargar el estimador (FFT) en el hilo principal. */
+export const VOWEL_FOLLOWERS: readonly Vowel[] = ['aaa', 'ooo', 'eee'];
+
+const vowelRoute = (controller: number): CcRoute => ({
+  on: false,
+  controller,
+  channel: 1,
+  outMin: 0,
+  outMax: 127,
+  smoothing: DEFAULT_SMOOTHING,
+  inMin: 0,
+  inMax: 127,
+});
 
 export const defaultCcSettings: CcSettings = {
   envelope: { on: false, controller: 11, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING, inMin: 0, inMax: 127 },
   timbre: { on: false, controller: 74, channel: 1, outMin: 0, outMax: 127, smoothing: DEFAULT_SMOOTHING, inMin: 0, inMax: 127 },
+  aaa: vowelRoute(1),
+  ooo: vowelRoute(2),
+  eee: vowelRoute(4),
 };
 
 export interface CcMessage {
@@ -56,7 +79,7 @@ export function applyInputThreshold(value: number, route: Pick<CcRoute, 'inMin' 
 }
 
 export function sanitizeCcSettings(
-  raw: { envelope?: Partial<CcRoute>; timbre?: Partial<CcRoute> } | null | undefined,
+  raw: { [K in CcFollower]?: Partial<CcRoute> } | null | undefined,
 ): CcSettings {
   const route = (r: Partial<CcRoute> | undefined, d: CcRoute): CcRoute => {
     let inMin = clamp(r?.inMin ?? d.inMin, 0, 127);
@@ -74,7 +97,19 @@ export function sanitizeCcSettings(
       inMax,
     };
   };
-  return { envelope: route(raw?.envelope, defaultCcSettings.envelope), timbre: route(raw?.timbre, defaultCcSettings.timbre) };
+  // Un perfil anterior a los seguidores de vocal no trae sus rutas: quedan las de por defecto, puenteadas.
+  return {
+    envelope: route(raw?.envelope, defaultCcSettings.envelope),
+    timbre: route(raw?.timbre, defaultCcSettings.timbre),
+    aaa: route(raw?.aaa, defaultCcSettings.aaa),
+    ooo: route(raw?.ooo, defaultCcSettings.ooo),
+    eee: route(raw?.eee, defaultCcSettings.eee),
+  };
+}
+
+/** Indica si algun seguidor de vocal esta activo (si no, el worklet no calcula las vocales). */
+export function vowelsActive(s: CcSettings): boolean {
+  return VOWEL_FOLLOWERS.some((v) => s[v].on);
 }
 
 /** Nivel en dBFS a 0..127: -50 dB = 0, -10 dB = 127. */
@@ -88,24 +123,26 @@ export function timbreToCc(centroidHz: number): number {
   return clamp((Math.log(centroidHz / 300) / Math.log(4000 / 300)) * 127, 0, 127);
 }
 
-export type CcFollower = 'envelope' | 'timbre';
+export type CcFollower = 'envelope' | 'timbre' | Vowel;
 
 /** Nivel actual de cada seguidor en 0..127 (tras umbral, suavizado y rango de salida), para los medidores. */
 export type CcLevels = Record<CcFollower, number>;
 
-/** Convierte nivel y timbre en mensajes CC con umbral de entrada, suavizados, escalados al rango de salida y sin repeticiones. */
+const allFollowers = (value: number): CcLevels => ({ envelope: value, timbre: value, aaa: value, ooo: value, eee: value });
+
+/** Convierte nivel, timbre y vocal en mensajes CC con umbral de entrada, suavizados, escalados al rango de salida y sin repeticiones. */
 export class CcMapper {
   private settings: CcSettings = defaultCcSettings;
-  private smooth = { envelope: 0, timbre: 0 };
-  private last: { envelope: number; timbre: number } = { envelope: -1, timbre: -1 };
-  private level: CcLevels = { envelope: 0, timbre: 0 };
+  private smooth = allFollowers(0);
+  private last = allFollowers(-1);
+  private level = allFollowers(0);
 
   /** `alphaOverride` fija el coeficiente de suavizado (1 = sin suavizar) e ignora el de cada ruta. */
   constructor(private readonly alphaOverride?: number) {}
 
   setConfig(s: CcSettings): void {
     this.settings = s;
-    this.last = { envelope: -1, timbre: -1 };
+    this.last = allFollowers(-1);
   }
 
   /**
@@ -116,8 +153,8 @@ export class CcMapper {
     return { ...this.level };
   }
 
-  /** Un paso por trama. Cuando no hay voz se manda el minimo del rango una sola vez. */
-  update(frame: { db: number; centroidHz: number; voiced: boolean }): CcMessage[] {
+  /** Un paso por trama. Cuando no hay voz se manda el minimo del rango una sola vez. Sin `vowels` los seguidores de vocal leen 0. */
+  update(frame: { db: number; centroidHz: number; voiced: boolean; vowels?: VowelLevels | null | undefined }): CcMessage[] {
     const out: CcMessage[] = [];
     const step = (key: CcFollower, target: number): void => {
       const route = this.settings[key];
@@ -132,6 +169,7 @@ export class CcMapper {
     };
     step('envelope', envelopeToCc(frame.db));
     step('timbre', timbreToCc(frame.centroidHz));
+    for (const v of VOWEL_FOLLOWERS) step(v, frame.vowels?.[v] ?? 0);
     return out;
   }
 }

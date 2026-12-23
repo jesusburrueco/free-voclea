@@ -61,7 +61,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Medidores de los seguidores de CC (1/2): CcMapper expone el nivel actual 0..127 de cada seguidor (tras umbral, suavizado y rango) aunque este puenteado, sin cambiar los mensajes enviados, con tests
 - [x] Medidores de los seguidores de CC (2/2): un medidor por seguidor en la UI de CC que se ilumina con su nivel y que al pulsarlo activa o puentea el seguidor (SPEC.md 5), guardado en perfil, e2e 375x812
 - [x] Seguidores de vocal aaa, ooo, eee (1/3): estimador propio en src/audio/vowel.ts (energia por bandas tras FFT, sin reservas de memoria) que da un nivel 0..127 por vocal, con tests contra fixtures de vocales sinteticas
-- [ ] Seguidores de vocal aaa, ooo, eee (2/3): el worklet calcula los niveles de vocal cuando algun seguidor de vocal esta activo y CcMapper anade tres rutas de vocal (CC por defecto 1, 2, 4 segun SPEC.md 5) con saneado retrocompatible, con tests
+- [x] Seguidores de vocal aaa, ooo, eee (2/3): el worklet calcula los niveles de vocal cuando algun seguidor de vocal esta activo y CcMapper anade tres rutas de vocal (CC por defecto 1, 2, 4 segun SPEC.md 5) con saneado retrocompatible, con tests
 - [ ] Seguidores de vocal aaa, ooo, eee (3/3): controles y medidores de los tres seguidores de vocal en la UI de CC, guardado en perfil, e2e 375x812
 
 ## Fase 4. Configuracion y perfiles

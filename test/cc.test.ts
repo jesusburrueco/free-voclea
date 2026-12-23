@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CcMapper, DEFAULT_SMOOTHING, applyInputThreshold, MAX_SMOOTHING, envelopeToCc, sanitizeCcSettings, scaleToRange, timbreToCc } from '../src/audio/cc';
+import { CcMapper, DEFAULT_SMOOTHING, applyInputThreshold, MAX_SMOOTHING, envelopeToCc, sanitizeCcSettings, scaleToRange, timbreToCc, vowelsActive } from '../src/audio/cc';
 import { FEATURE_LEN, spectralCentroidHz } from '../src/beat/features';
 import { sine } from './fixtures/signals';
 
@@ -107,17 +107,17 @@ describe('CC', () => {
   });
   it('expone el nivel de cada seguidor aunque este puenteado y sin enviar nada', () => {
     const m = new CcMapper(1);
-    expect(m.levels()).toEqual({ envelope: 0, timbre: 0 });
+    expect(m.levels()).toEqual({ envelope: 0, timbre: 0, aaa: 0, ooo: 0, eee: 0 });
     // Ambos puenteados: hay nivel pero ningun mensaje.
     expect(m.update({ db: -10, centroidHz: 4000, voiced: true })).toEqual([]);
-    expect(m.levels()).toEqual({ envelope: 127, timbre: 127 });
+    expect(m.levels()).toEqual({ envelope: 127, timbre: 127, aaa: 0, ooo: 0, eee: 0 });
     m.setConfig(sanitizeCcSettings({ envelope: { on: true, controller: 7, channel: 1, outMin: 10, outMax: 110, inMin: 40, inMax: 90 } as never }));
     // -30 dB = 64 de entrada; el medidor coincide con el valor enviado.
     expect(m.update({ db: -30, centroidHz: 300, voiced: true })).toEqual([{ controller: 7, value: 58, channel: 1 }]);
-    expect(m.levels()).toEqual({ envelope: 58, timbre: 0 });
+    expect(m.levels()).toEqual({ envelope: 58, timbre: 0, aaa: 0, ooo: 0, eee: 0 });
     // Al callar el medidor baja al minimo del rango.
     m.update({ db: -10, centroidHz: 4000, voiced: false });
-    expect(m.levels()).toEqual({ envelope: 10, timbre: 0 });
+    expect(m.levels()).toEqual({ envelope: 10, timbre: 0, aaa: 0, ooo: 0, eee: 0 });
   });
   it('el medidor sigue el suavizado y no comparte el objeto interno', () => {
     const m = new CcMapper();
@@ -137,5 +137,37 @@ describe('CC', () => {
     const db = 20 * Math.log10(Math.sqrt(sum / x.length));
     m.update({ db, centroidHz: 0, voiced: true });
     expect(m.levels().envelope).toBe(envelopeToCc(db));
+  });
+  it('las rutas de vocal tienen CC 1, 2 y 4 por defecto y un perfil antiguo no cambia', () => {
+    const old = sanitizeCcSettings({ envelope: { on: true, controller: 7 }, timbre: { on: true, outMin: 20 } });
+    expect([old.envelope.on, old.envelope.controller, old.timbre.on, old.timbre.outMin]).toEqual([true, 7, true, 20]);
+    expect([old.aaa.controller, old.ooo.controller, old.eee.controller]).toEqual([1, 2, 4]);
+    for (const v of ['aaa', 'ooo', 'eee'] as const) expect(old[v]).toMatchObject({ on: false, channel: 1, outMin: 0, outMax: 127, inMin: 0, inMax: 127 });
+    expect(vowelsActive(old)).toBe(false);
+    const s = sanitizeCcSettings({ ooo: { on: true, controller: 500, channel: 3 } });
+    expect(s.ooo).toMatchObject({ on: true, controller: 127, channel: 3 });
+    expect(vowelsActive(s)).toBe(true);
+    expect(sanitizeCcSettings(null).eee.controller).toBe(4);
+  });
+  it('manda el CC de cada vocal activa, con rango, y el minimo al callar', () => {
+    const m = new CcMapper(1);
+    m.setConfig(sanitizeCcSettings({ aaa: { on: true }, eee: { on: true, channel: 2, outMin: 10, outMax: 110 } }));
+    const base = { db: -60, centroidHz: 0 };
+    expect(m.update({ ...base, voiced: true, vowels: { aaa: 100, ooo: 50, eee: 127 } })).toEqual([
+      { controller: 1, value: 100, channel: 1 },
+      { controller: 4, value: 110, channel: 2 },
+    ]);
+    // ooo esta puenteado: se mide pero no se envia.
+    expect(m.levels()).toEqual({ envelope: 0, timbre: 0, aaa: 100, ooo: 50, eee: 110 });
+    expect(m.update({ ...base, voiced: false, vowels: { aaa: 100, ooo: 50, eee: 127 } })).toEqual([
+      { controller: 1, value: 0, channel: 1 },
+      { controller: 4, value: 10, channel: 2 },
+    ]);
+  });
+  it('sin niveles de vocal en la trama los seguidores de vocal leen 0', () => {
+    const m = new CcMapper(1);
+    m.update({ db: -10, centroidHz: 0, voiced: true, vowels: { aaa: 90, ooo: 0, eee: 0 } });
+    m.update({ db: -10, centroidHz: 0, voiced: true, vowels: null });
+    expect(m.levels().aaa).toBe(0);
   });
 });

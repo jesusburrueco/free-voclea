@@ -5,6 +5,7 @@ import { FEATURE_DIM, FEATURE_LEN, extractFeatures, spectralCentroidHz } from '.
 import { KnnClassifier, type Example } from '../beat/knn';
 import { detectPitch, minWindow } from './pitch';
 import { NoteSegmenter } from './segmenter';
+import { analyzeVowels, type VowelLevels } from './vowel';
 import { ANALYSIS_WINDOW, REPORT_RATE } from './latency';
 
 declare class AudioWorkletProcessor {
@@ -21,7 +22,8 @@ type WorkletCommand =
   | { type: 'enabled'; value: boolean }
   | { type: 'threshold'; db: number }
   | { type: 'stickiness'; value: number }
-  | { type: 'centroid'; value: boolean };
+  | { type: 'centroid'; value: boolean }
+  | { type: 'vowels'; value: boolean };
 
 const WINDOW = ANALYSIS_WINDOW;
 const REPORT_HZ = REPORT_RATE;
@@ -39,6 +41,9 @@ class CaptureProcessor extends AudioWorkletProcessor {
   private armed: number | null = null;
   private triggersOn = true;
   private centroidOn = false;
+  private vowelsOn = false;
+  /** Se reutiliza en cada informe: postMessage ya lo copia. */
+  private readonly vowelLevels: VowelLevels = { aaa: 0, ooo: 0, eee: 0 };
 
   constructor() {
     super();
@@ -49,6 +54,7 @@ class CaptureProcessor extends AudioWorkletProcessor {
       else if (c.type === 'sensitivity') this.onset.setOptions({ riseDb: sensitivityToRise(c.value) });
       else if (c.type === 'enabled') this.triggersOn = c.value;
       else if (c.type === 'centroid') this.centroidOn = c.value;
+      else if (c.type === 'vowels') this.vowelsOn = c.value;
       else if (c.type === 'stickiness') this.segmenter.setOptions({ stickiness: c.value });
       else if (c.type === 'threshold') this.segmenter.setOptions({ thresholdDb: c.db });
     };
@@ -86,7 +92,9 @@ class CaptureProcessor extends AudioWorkletProcessor {
       const { freq, clarity } = n >= minWindow(sampleRate) ? detectPitch(this.window.subarray(WINDOW - n), sampleRate) : { freq: 0, clarity: 0 };
       const events = this.segmenter.update({ rms, freq, clarity }, 1000 / REPORT_HZ);
       const centroid = this.centroidOn && n >= FEATURE_LEN && rms > 0.003 ? spectralCentroidHz(this.window.subarray(WINDOW - n), sampleRate) : 0;
-      this.port.postMessage({ rms, peak, freq, clarity, events, centroid });
+      // analyzeVowels usa las ultimas muestras de la ventana y da 0 si aun no hay suficientes.
+      const vowels = this.vowelsOn && rms > 0.003 ? analyzeVowels(this.window.subarray(WINDOW - n), sampleRate, this.vowelLevels) : null;
+      this.port.postMessage({ rms, peak, freq, clarity, events, centroid, vowels });
     }
     return true;
   }

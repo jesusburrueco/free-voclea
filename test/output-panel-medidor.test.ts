@@ -45,4 +45,12 @@ describe('panel de CC: medidores de los seguidores', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(panel.state().cc.envelope.on).toBe(false);
   });
+
+  it('cambiar un control conserva las rutas de vocal guardadas', () => {
+    localStorage.setItem('salida', JSON.stringify({ cc: { aaa: { on: true, controller: 20, channel: 5 } } }));
+    const { panel, meter } = setup();
+    meter('cc-env-nivel').click();
+    expect(panel.state().cc.aaa).toMatchObject({ on: true, controller: 20, channel: 5 });
+    expect(JSON.parse(localStorage.getItem('salida') ?? '{}').cc.aaa).toMatchObject({ on: true, controller: 20, channel: 5 });
+  });
 });

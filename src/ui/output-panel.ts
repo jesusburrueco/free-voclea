@@ -1,5 +1,5 @@
 import { CHORD_MAPPINGS, CHORD_VARIANTS, type ChordMapping, type ChordVariant } from '../audio/chords';
-import { MAX_SMOOTHING, sanitizeCcSettings, type CcFollower, type CcLevels, type CcRoute, type CcSettings } from '../audio/cc';
+import { MAX_SMOOTHING, sanitizeCcSettings, type CcLevels, type CcRoute, type CcSettings } from '../audio/cc';
 import { sanitizeOutputSettings, type OutputSettings } from '../audio/router';
 import { SYNTH_PRESETS } from '../audio/synth';
 
@@ -72,11 +72,14 @@ export interface PanelHosts {
   cc: HTMLElement;
 }
 
+/** Seguidores de CC con medidor en el panel. */
+export type PanelCcLevels = Pick<CcLevels, 'envelope' | 'timbre'>;
+
 export interface OutputPanel {
   state: () => PanelState;
   setRange(low: number, high: number): void;
   /** Pinta el nivel 0..127 de cada seguidor de CC en su medidor. */
-  setCcLevels(levels: CcLevels): void;
+  setCcLevels(levels: PanelCcLevels): void;
 }
 
 export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState) => void): OutputPanel {
@@ -204,7 +207,7 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
       },
     });
     state.presets = { melody: el<HTMLSelectElement>('o-preset-mel').value, chord: el<HTMLSelectElement>('o-preset-ac').value };
-    state.cc = sanitizeCcSettings({ envelope: readRoute('cc-env', state.cc.envelope), timbre: readRoute('cc-tim', state.cc.timbre) });
+    state.cc = sanitizeCcSettings({ ...state.cc, envelope: readRoute('cc-env', state.cc.envelope), timbre: readRoute('cc-tim', state.cc.timbre) });
     write();
     try {
       localStorage.setItem(KEY, JSON.stringify({ output: state.output, cc: state.cc, presets: state.presets }));
@@ -214,11 +217,11 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     onChange(state);
   };
 
-  const meters: Record<CcFollower, { el: HTMLElement; fill: HTMLElement; value: number }> = {
+  const meters: Record<keyof PanelCcLevels, { el: HTMLElement; fill: HTMLElement; value: number }> = {
     envelope: { el: el('cc-env-nivel'), fill: el('cc-env-nivel').firstElementChild as HTMLElement, value: -1 },
     timbre: { el: el('cc-tim-nivel'), fill: el('cc-tim-nivel').firstElementChild as HTMLElement, value: -1 },
   };
-  const setCcLevels = (levels: CcLevels): void => {
+  const setCcLevels = (levels: PanelCcLevels): void => {
     for (const key of ['envelope', 'timbre'] as const) {
       const m = meters[key];
       const v = Math.min(127, Math.max(0, Math.round(Number.isFinite(levels[key]) ? levels[key] : 0)));
