@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-24 09:15
+- Tarea: Fase 3 "Seguidores de vocal aaa, ooo, eee (3/3)".
+- Hecho: src/ui/output-panel.ts genera los cinco seguidores desde una tabla (`CC_UI`) y anade aaa, ooo y eee con interruptor, medidor y ajustes plegados, guardados en `salida` (perfil). src/main.ts pide al worklet centroide y vocales tambien cuando el panel de CC esta a la vista (IntersectionObserver), asi los medidores puenteados se mueven, incluido el de timbre, y fuera de el no se gasta CPU. 1 test jsdom nuevo y e2e/cc-vocales.spec.ts (micro falso con la fixture aaa, toque, >= 44 px, persiste tras recargar, sin scroll horizontal).
+- Verificacion: build, test (259), lint y e2e (37, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura: artifacts/cc-vocales.png.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: backlog sin `[ ]`; la proxima sesion debe anadir tarea segun SPEC.md. Probar los seguidores de vocal con voz real: solo se han validado con vocales sinteticas.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-23 09:10
 - Tarea: Fase 3 "Seguidores de vocal aaa, ooo, eee (2/3)".
 - Hecho: capture-processor.ts calcula los niveles de vocal solo si algun seguidor de vocal esta activo (mensaje `vowels`, `engine.setVowels`, null en silencio). CcMapper con rutas aaa, ooo y eee (CC 1, 2 y 4, puenteadas por defecto); los perfiles antiguos no cambian y output-panel.ts conserva las rutas al leer la UI. 8 tests nuevos (test/capture-vowels.test.ts ejecuta el worklet real con las fixtures); perf.test.ts incluye centroide y vocales en el peor caso. Sin UI nueva, por eso sin e2e nuevo.
