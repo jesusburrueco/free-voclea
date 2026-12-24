@@ -1,5 +1,5 @@
 import { CHORD_MAPPINGS, CHORD_VARIANTS, type ChordMapping, type ChordVariant } from '../audio/chords';
-import { MAX_SMOOTHING, sanitizeCcSettings, type CcLevels, type CcRoute, type CcSettings } from '../audio/cc';
+import { CC_FOLLOWERS, MAX_SMOOTHING, VOWEL_FOLLOWERS, allFollowers, sanitizeCcSettings, type CcFollower, type CcLevels, type CcRoute, type CcSettings } from '../audio/cc';
 import { sanitizeOutputSettings, type OutputSettings } from '../audio/router';
 import { SYNTH_PRESETS } from '../audio/synth';
 
@@ -46,22 +46,39 @@ const num = (label: string, id: string, min: number, max: number): string =>
  */
 const ccFollowerSwitch = (p: string, label: string, name: string): string => `
     <label class="interruptor seguidor-cc"><input id="${p}-on" type="checkbox" /><span>${label}</span>
-      <span class="medidor-cc" id="${p}-nivel" role="meter" aria-label="Nivel del ${name}" aria-valuemin="0" aria-valuemax="127" aria-valuenow="0"><span class="relleno"></span></span>
+      <span class="medidor-cc" id="${p}-nivel" role="meter" aria-label="Nivel ${name}" aria-valuemin="0" aria-valuemax="127" aria-valuenow="0"><span class="relleno"></span></span>
     </label>`;
+
+/** Prefijo de los ids, texto del interruptor y nombre (con su preposicion) de cada seguidor de CC. */
+const CC_UI: Record<CcFollower, { p: string; label: string; name: string }> = {
+  envelope: { p: 'cc-env', label: 'Volumen de la voz', name: 'del volumen' },
+  timbre: { p: 'cc-tim', label: 'Timbre (brillo de la vocal)', name: 'del timbre' },
+  aaa: { p: 'cc-aaa', label: 'Vocal aaa (abierta)', name: 'de la vocal aaa' },
+  ooo: { p: 'cc-ooo', label: 'Vocal ooo (redondeada)', name: 'de la vocal ooo' },
+  eee: { p: 'cc-eee', label: 'Vocal eee (cerrada)', name: 'de la vocal eee' },
+};
 
 const MAX_SMOOTHING_PCT = Math.round(MAX_SMOOTHING * 100);
 
 /** Controles de una ruta de CC: numero de CC, canal, umbral de entrada, rango de salida y suavizado (SPEC.md 5). */
 const ccRouteFields = (p: string, name: string): string => `
     <div class="rejilla">
-      ${num(`CC del ${name}`, `${p}-cc`, 0, 127)}
-      ${num(`Canal del ${name}`, `${p}-ch`, 1, 16)}
-      ${num(`Entrada minima del ${name}`, `${p}-inmin`, 0, 126)}
-      ${num(`Entrada maxima del ${name}`, `${p}-inmax`, 1, 127)}
-      ${num(`Salida minima del ${name}`, `${p}-min`, 0, 127)}
-      ${num(`Salida maxima del ${name}`, `${p}-max`, 0, 127)}
-      ${num(`Suavizado del ${name} (%)`, `${p}-suave`, 0, MAX_SMOOTHING_PCT)}
+      ${num(`CC ${name}`, `${p}-cc`, 0, 127)}
+      ${num(`Canal ${name}`, `${p}-ch`, 1, 16)}
+      ${num(`Entrada minima ${name}`, `${p}-inmin`, 0, 126)}
+      ${num(`Entrada maxima ${name}`, `${p}-inmax`, 1, 127)}
+      ${num(`Salida minima ${name}`, `${p}-min`, 0, 127)}
+      ${num(`Salida maxima ${name}`, `${p}-max`, 0, 127)}
+      ${num(`Suavizado ${name} (%)`, `${p}-suave`, 0, MAX_SMOOTHING_PCT)}
     </div>`;
+
+/** Interruptor con medidor y ajustes de un seguidor. Los de vocal van plegados para no alargar la pantalla del movil. */
+const ccFollowerBlock = (key: CcFollower): string => {
+  const { p, label, name } = CC_UI[key];
+  const fields = ccRouteFields(p, name);
+  const plegado = (VOWEL_FOLLOWERS as readonly CcFollower[]).includes(key);
+  return ccFollowerSwitch(p, label, name) + (plegado ? `<details class="avanzado"><summary>Ajustes ${name}</summary>${fields}</details>` : fields);
+};
 
 /** Panel de melodia, acordes, rango, canales, presets y CC. Devuelve el estado vivo y avisa de cada cambio. */
 export interface PanelHosts {
@@ -72,14 +89,11 @@ export interface PanelHosts {
   cc: HTMLElement;
 }
 
-/** Seguidores de CC con medidor en el panel. */
-export type PanelCcLevels = Pick<CcLevels, 'envelope' | 'timbre'>;
-
 export interface OutputPanel {
   state: () => PanelState;
   setRange(low: number, high: number): void;
-  /** Pinta el nivel 0..127 de cada seguidor de CC en su medidor. */
-  setCcLevels(levels: PanelCcLevels): void;
+  /** Pinta el nivel 0..127 de cada seguidor de CC en su medidor; los que falten no cambian. */
+  setCcLevels(levels: Partial<CcLevels>): void;
 }
 
 export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState) => void): OutputPanel {
@@ -121,10 +135,10 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     <p class="pista">Bajo la entrada minima el control queda al minimo y sobre la entrada maxima, al maximo. La entrada minima debe ser menor que la maxima.</p>
     <p class="pista">Si la salida minima es mayor que la maxima, el control se invierte. Mas suavizado responde mas lento.</p>
     <p class="pista">Cada barra muestra el nivel del seguidor. Pulsala para activarlo o puentearlo: puenteado se sigue midiendo pero no envia CC.</p>
-    ${ccFollowerSwitch('cc-env', 'Volumen de la voz', 'volumen')}
-    ${ccRouteFields('cc-env', 'volumen')}
-    ${ccFollowerSwitch('cc-tim', 'Timbre (brillo de la vocal)', 'timbre')}
-    ${ccRouteFields('cc-tim', 'timbre')}`;
+    ${ccFollowerBlock('envelope')}
+    ${ccFollowerBlock('timbre')}
+    <p class="pista">Los seguidores de vocal suben cuanto mas se parece tu voz a cada vocal: aaa, ooo o eee.</p>
+    ${VOWEL_FOLLOWERS.map(ccFollowerBlock).join('')}`;
   const all = Object.values(hosts);
   const el = <T extends HTMLElement>(id: string): T => document.querySelector<T>(`#${id}`) as T;
   // Un campo numerico vacio o no numerico (value '') conserva el valor anterior en vez de leerse como 0.
@@ -181,8 +195,7 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     el<HTMLSelectElement>('o-bajo').value = o.chord.bass;
     el<HTMLInputElement>('o-bajo-oct').value = String(o.chord.bassOctaves);
     o.chord.variants.forEach((v, i) => (el<HTMLSelectElement>(`o-grado-${i}`).value = v));
-    writeRoute('cc-env', state.cc.envelope);
-    writeRoute('cc-tim', state.cc.timbre);
+    for (const key of CC_FOLLOWERS) writeRoute(CC_UI[key].p, state.cc[key]);
   };
 
   const read = (): void => {
@@ -207,7 +220,9 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
       },
     });
     state.presets = { melody: el<HTMLSelectElement>('o-preset-mel').value, chord: el<HTMLSelectElement>('o-preset-ac').value };
-    state.cc = sanitizeCcSettings({ ...state.cc, envelope: readRoute('cc-env', state.cc.envelope), timbre: readRoute('cc-tim', state.cc.timbre) });
+    const cc = { ...state.cc };
+    for (const key of CC_FOLLOWERS) cc[key] = readRoute(CC_UI[key].p, state.cc[key]);
+    state.cc = sanitizeCcSettings(cc);
     write();
     try {
       localStorage.setItem(KEY, JSON.stringify({ output: state.output, cc: state.cc, presets: state.presets }));
@@ -217,14 +232,15 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     onChange(state);
   };
 
-  const meters: Record<keyof PanelCcLevels, { el: HTMLElement; fill: HTMLElement; value: number }> = {
-    envelope: { el: el('cc-env-nivel'), fill: el('cc-env-nivel').firstElementChild as HTMLElement, value: -1 },
-    timbre: { el: el('cc-tim-nivel'), fill: el('cc-tim-nivel').firstElementChild as HTMLElement, value: -1 },
-  };
-  const setCcLevels = (levels: PanelCcLevels): void => {
-    for (const key of ['envelope', 'timbre'] as const) {
-      const m = meters[key];
-      const v = Math.min(127, Math.max(0, Math.round(Number.isFinite(levels[key]) ? levels[key] : 0)));
+  const meters = CC_FOLLOWERS.map((key) => {
+    const bar = el(`${CC_UI[key].p}-nivel`);
+    return { key, el: bar, fill: bar.firstElementChild as HTMLElement, value: -1 };
+  });
+  const setCcLevels = (levels: Partial<CcLevels>): void => {
+    for (const m of meters) {
+      const level = levels[m.key];
+      if (level === undefined) continue;
+      const v = Math.min(127, Math.max(0, Math.round(Number.isFinite(level) ? level : 0)));
       if (v === m.value) continue;
       m.value = v;
       m.el.setAttribute('aria-valuenow', String(v));
@@ -233,7 +249,7 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
   };
 
   write();
-  setCcLevels({ envelope: 0, timbre: 0 });
+  setCcLevels(allFollowers(0));
   for (const h of all) h.addEventListener('change', read);
   return {
     state: () => state,

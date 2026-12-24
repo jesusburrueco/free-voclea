@@ -11,7 +11,7 @@ import { calibrationFor, calibrationInput, calibrationOnSelect, deviceOptionLabe
 import { mountTriggers } from './ui/triggers';
 import { mountChordSuggest } from './ui/chord-suggest-panel';
 import { mountOutputPanel, type PanelState } from './ui/output-panel';
-import { CcMapper, vowelsActive } from './audio/cc';
+import { CcMapper, allFollowers, vowelsActive } from './audio/cc';
 import { PitchWheel } from './ui/wheel';
 import { MuteKeyboard } from './ui/keyboard';
 import { BEND_CENTER, BEND_MODES, BEND_TARGETS, bendAffects, bendForMode, type BendMode, type BendTarget, BEND_RANGE_DEFAULT, BEND_RANGE_MAX, BEND_RANGE_MIN, bendValue, clampBendRange } from './audio/bend';
@@ -174,13 +174,18 @@ if (app) {
   let inputChangedWhileActive = false;
   let midi: MidiOutput | null = null;
   const cc = new CcMapper();
+  // Con el panel de CC a la vista se mide tambien lo puenteado, para que sus medidores se muevan (SPEC.md 5).
+  let ccVisible = false;
+  const applyCcAnalysis = (st: PanelState): void => {
+    engine?.setCentroid(ccVisible || st.cc.timbre.on);
+    engine?.setVowels(ccVisible || vowelsActive(st.cc));
+  };
   const applyPanel = (st: PanelState): void => {
     cc.setConfig(st.cc);
     if (!engine) return;
     for (const ev of engine.setOutput(st.output)) midi?.sendOut(ev);
     engine.setPresets(st.presets.melody, st.presets.chord);
-    engine.setCentroid(st.cc.timbre.on);
-    engine.setVowels(vowelsActive(st.cc));
+    applyCcAnalysis(st);
   };
   const panel = mountOutputPanel(
     {
@@ -192,6 +197,11 @@ if (app) {
     applyPanel,
   );
   cc.setConfig(panel.state().cc);
+  // Pestana oculta, grupo plegado o fuera de pantalla: no intersecta y el worklet se ahorra el analisis.
+  new IntersectionObserver((entries) => {
+    ccVisible = entries.at(-1)?.isIntersecting ?? false;
+    applyCcAnalysis(panel.state());
+  }).observe(app.querySelector<HTMLElement>('#salida-cc') as HTMLElement);
   let calibrations = loadCalibrations();
   const applyCalibration = (r: CalibrationResult): void => {
     settings = { ...settings, thresholdDb: r.thresholdDb };
@@ -410,7 +420,7 @@ if (app) {
         engineInput = null;
         if (reanudar) reanudar.hidden = true;
         triggers.onEngineStop();
-        panel.setCcLevels({ envelope: 0, timbre: 0 });
+        panel.setCcLevels(allFollowers(0));
         heldNote = null;
         // El worklet ya no informa: limpiar a mano la nota y el acorde que quedaron marcados.
         keyboard.setActive(null);

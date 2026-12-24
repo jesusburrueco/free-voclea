@@ -10,7 +10,7 @@ export interface Level {
   clarity?: number;
   /** Centroide espectral en Hz (0 si hay silencio); solo lo rellena el worklet. */
   centroid?: number;
-  /** Niveles de vocal 0..127 (null si no hay seguidores de vocal activos o hay silencio); solo lo rellena el worklet. */
+  /** Niveles de vocal 0..127 (null si no se piden o hay silencio); solo lo rellena el worklet. */
   vowels?: VowelLevels | null;
   /** Eventos note on/off de la trama; solo lo rellena el worklet. */
   events?: NoteEvent[];

@@ -46,6 +46,21 @@ describe('panel de CC: medidores de los seguidores', () => {
     expect(panel.state().cc.envelope.on).toBe(false);
   });
 
+  it('los seguidores de vocal tienen medidor y ajustes propios que se guardan', () => {
+    const { panel, meter } = setup();
+    panel.setCcLevels({ aaa: 10, ooo: 64, eee: 127 });
+    expect(['aaa', 'ooo', 'eee'].map((v) => meter(`cc-${v}-nivel`).getAttribute('aria-valuenow'))).toEqual(['10', '64', '127']);
+    expect(['aaa', 'ooo', 'eee'].map((v) => (meter(`cc-${v}-cc`) as HTMLInputElement).value)).toEqual(['1', '2', '4']);
+    meter('cc-ooo-nivel').click();
+    const cc = meter('cc-ooo-cc') as HTMLInputElement;
+    cc.value = '21';
+    cc.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(panel.state().cc.ooo).toMatchObject({ on: true, controller: 21 });
+    expect(panel.state().cc.aaa.on).toBe(false);
+    expect(panel.state().cc.eee.on).toBe(false);
+    expect(JSON.parse(localStorage.getItem('salida') ?? '{}').cc.ooo).toMatchObject({ on: true, controller: 21 });
+  });
+
   it('cambiar un control conserva las rutas de vocal guardadas', () => {
     localStorage.setItem('salida', JSON.stringify({ cc: { aaa: { on: true, controller: 20, channel: 5 } } }));
     const { panel, meter } = setup();

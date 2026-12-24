@@ -125,10 +125,14 @@ export function timbreToCc(centroidHz: number): number {
 
 export type CcFollower = 'envelope' | 'timbre' | Vowel;
 
+/** Todos los seguidores, en el orden en que se muestran. */
+export const CC_FOLLOWERS: readonly CcFollower[] = ['envelope', 'timbre', ...VOWEL_FOLLOWERS];
+
 /** Nivel actual de cada seguidor en 0..127 (tras umbral, suavizado y rango de salida), para los medidores. */
 export type CcLevels = Record<CcFollower, number>;
 
-const allFollowers = (value: number): CcLevels => ({ envelope: value, timbre: value, aaa: value, ooo: value, eee: value });
+/** El mismo valor para todos los seguidores. */
+export const allFollowers = (value: number): CcLevels => ({ envelope: value, timbre: value, aaa: value, ooo: value, eee: value });
 
 /** Convierte nivel, timbre y vocal en mensajes CC con umbral de entrada, suavizados, escalados al rango de salida y sin repeticiones. */
 export class CcMapper {
