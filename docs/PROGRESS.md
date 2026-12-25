@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-25 09:10
+- Tarea: backlog sin `[ ]`; se anade en Fase 1 "Sugerencia de tonalidad con lista" (SPEC.md 2 pide una lista de escalas compatibles, preescucha y confirmacion; la app solo propone una, mayor o menor), partida en 2. Hecha la 1/2.
+- Hecho: src/key.ts con `suggestScales` (14 escalas, ajuste minimo 0,8, desempate por grados cantados y peso de la tonica), `scalePreview` (notas para oir la escala) y `KeyHistogram` (peso por duracion). 10 tests nuevos en test/key.test.ts con histogramas sinteticos, no con los WAV de fixtures. Aun sin uso en la app: la UI sigue con `suggestKey`. Sin UI nueva, por eso sin e2e nuevo.
+- Verificacion: build, test (269), lint y e2e (37, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: Sugerencia de tonalidad con lista (2/2): lista en la pestana Tocar con oir y aplicar, alimentada por `KeyHistogram`, e2e 375x812.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-24 09:15
 - Tarea: Fase 3 "Seguidores de vocal aaa, ooo, eee (3/3)".
 - Hecho: src/ui/output-panel.ts genera los cinco seguidores desde una tabla (`CC_UI`) y anade aaa, ooo y eee con interruptor, medidor y ajustes plegados, guardados en `salida` (perfil). src/main.ts pide al worklet centroide y vocales tambien cuando el panel de CC esta a la vista (IntersectionObserver), asi los medidores puenteados se mueven, incluido el de timbre, y fuera de el no se gasta CPU. 1 test jsdom nuevo y e2e/cc-vocales.spec.ts (micro falso con la fixture aaa, toque, >= 44 px, persiste tras recargar, sin scroll horizontal).
@@ -124,64 +132,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android) con 8 triggers entrenados.
 - Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
 
-## 2026-12-04 09:15
-- Tarea: backlog sin `[ ]`; se anade en Fase 2 "Hasta 8 triggers" (SPEC.md 3 admite hasta 8 por perfil, la app tenia 4 fijos), partida en 2. Hecha la 1/2.
-- Hecho: src/beat/slots.ts con `MIN_SLOTS` (4), `MAX_SLOTS` (8), `slotDefault` (valores propios: Palmada, Charles abierto, Aro, Tom agudo), `addSlot` y `removeSlot` (no baja de 4; los ejemplos se reindexan); `sanitizeSlots` conserva perfiles de 4 a 8 slots y recorta el resto. 3 tests en test/slots.test.ts. Sin cambios de UI, por eso sin e2e nuevo.
-- Verificacion: build, test (208), lint y e2e (32) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
-- Preview Vercel: produccion no comprobada (red, proxy 403).
-- Siguiente: Hasta 8 triggers (2/2): botones Anadir y Quitar en la pestana Triggers, motor y kit con numero variable de slots, guardado en perfil, e2e.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-12-03 09:15
-- Tarea: Fase 5 "AUDIT: calibracion ligada a la entrada que usa el motor".
-- Hecho: src/calibration.ts con `calibrationInput` (con micro activo, la entrada del motor) y `calibrationOnSelect` (no aplica con micro activo); main.ts guarda la entrada con la que arranca el motor, calibra sobre ella y aplica la calibracion de la nueva entrada al reactivar el micro si se cambio con el micro activo. 4 tests en test/calibration-input.test.ts; e2e/calibracion-dispositivo.spec.ts ampliado (fallaba sin el arreglo).
-- Verificacion: build, test (205), lint y e2e (32) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/calibracion-dispositivo.png`.
-- Preview Vercel: produccion no comprobada (red, proxy 403).
-- Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android). Nota: Chromium expone el id `default`, que comparte clave con "Predeterminada" (mismo dispositivo del sistema).
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-12-02 09:15
-- Tarea: Fase 5 "AUDIT: import previo al AudioContext en iOS".
-- Hecho: src/audio/open-context.ts con `openAudioContext` (crea y pide resume de forma sincrona) y `withOpenedContext` (cierra el contexto si falla la carga); main.ts abre el contexto en el click antes de `import('./audio/engine')` y lo pasa a `startEngine` (nuevo parametro opcional). 4 tests en test/open-context.test.ts y e2e/contexto-gesto.spec.ts, que fallaba sin el arreglo.
-- Verificacion: build, test (201), lint y e2e (32) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/contexto-gesto.png`.
-- Preview Vercel: produccion no comprobada (red, curl sin respuesta).
-- Siguiente: AUDIT de Fase 5: calibracion ligada al deviceId real de la pista en uso.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-12-01 12:00
-- Tarea: auditoria semanal (diff de 7 dias, 10 commits: teclado con escala y acorde, pegajosidad con tiempo de cambio, calibracion por dispositivo).
-- Hallazgos: al pulsar "Detener" el worklet deja de informar y el teclado se quedaba con la nota (`suena`) y el acorde (`acorde`) marcados, y el texto del acorde visible. Corregido.
-- Hallazgos: main.ts hace `await import('./audio/engine')` antes de crear el AudioContext, contra el comentario de engine.ts: en iOS la carga en frio puede perder el gesto (previo, desde 10-27).
-- Hallazgos: la calibracion se guarda y aplica segun `select.value`, no segun la entrada que usa el motor; con el micro activo, cambiar de entrada aplica un umbral de otro dispositivo.
-- Hallazgos: `changeTimeMs` es aritmetica pura en el worklet (sin reservas); con la pegajosidad por defecto el tiempo de cambio sigue en 50 ms. Sin marcas ni rayas largas; teclas >= 44px y sin desborde a 375px.
-- Arreglados: limpieza de teclado y acorde al detener el micro (src/main.ts), e2e nuevo en e2e/teclado-acorde.spec.ts que fallaba sin el arreglo. PROGRESS.md resumido (17 entradas).
-- Tareas creadas: 2 "AUDIT:" al principio de Fase 5 (import previo al AudioContext en iOS, calibracion ligada al dispositivo en uso).
-- Verificacion: build, test (197), lint y e2e (31) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium.
-
-## 2026-12-01 09:15
-- Tarea: Fase 4 "Calibracion por dispositivo (2/2)": guardar, marcar y aplicar por entrada.
-- Hecho: main.ts guarda el resultado de la calibracion para la entrada elegida (`rememberCalibration`), el selector muestra "(calibrado)" en los dispositivos con calibracion (`deviceOptionLabel` en src/calibration.ts) y al cambiar de entrada aplica su umbral y rango. 1 test nuevo y e2e/calibracion-dispositivo.spec.ts.
-- Verificacion: build, test (197), lint y e2e (30) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/calibracion-dispositivo.png`.
-- Preview Vercel: produccion no comprobada (red, curl sin respuesta).
-- Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android) y afinar umbrales con voz real.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-11-30 09:15
-- Tarea: backlog sin `[ ]`; se anade en Fase 4 "Calibracion por dispositivo" (SPEC.md 1: recordar que dispositivos ya estan calibrados, guardado por `deviceId`; faltaba), partida en 2. Hecha la 1/2.
-- Hecho: en src/calibration.ts almacen de calibraciones por dispositivo (`rememberCalibration`, `calibrationFor`, `isCalibrated`, `sanitizeCalibrations`, `loadCalibrations`/`saveCalibrations` en localStorage `calibraciones`); sin deviceId usa `default`; maximo 16 dispositivos, olvida el mas antiguo. 7 tests en test/calibration-store.test.ts. Sin cambios de UI, por eso sin e2e nuevo.
-- Verificacion: build, test (196), lint y e2e (29) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
-- Preview Vercel: produccion no comprobada (red, proxy 403).
-- Siguiente: Calibracion por dispositivo (2/2): guardar al terminar, marcar dispositivos calibrados en el selector y aplicar al cambiar de entrada, e2e.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## Resumen hasta 2026-11-27
+## Resumen hasta 2026-12-04
 - Fase 0: Vite 8 + TS 6 estricto, ESLint 10, Vitest 5, Playwright 1.64 a 375x812 (aqui hace falta CHROMIUM_PATH=/opt/pw-browsers/chromium). PWA propia, getUserMedia + AudioWorklet.
 - Fase 1: YIN con diezmado, segmentacion con histeresis, cuantizacion a escala, sinte interno, Web MIDI, pitch bend, latencia, teclado de silenciado, rueda de afinacion tactil (silencia con click, sincronizada con el teclado), sugerencia de tonalidad, teclado marca notas fuera de escala y notas extra del acorde, pegajosidad escala histeresis y tiempo de cambio.
-- Fase 2: onsets, MFCC en el worklet, k-NN entrenado por el usuario, kit interno, velocidad por energia; e2e/triggers.spec.ts estabilizado (espera a "5 ejemplos").
+- Fase 2: onsets, MFCC en el worklet, k-NN entrenado por el usuario, kit interno, velocidad por energia; e2e/triggers.spec.ts estabilizado (espera a "5 ejemplos"); logica de 4 a 8 slots en src/beat/slots.ts.
 - Fase 3: acordes diatonicos con variantes, bajo e inversiones, CC por volumen y timbre, octava, rango, canales, presets de sinte, mapeos Pop y Pop avanzado, sugerencia de acordes para una melodia (con silencios).
-- Fase 4: perfiles en IndexedDB con exportar/importar, duplicar y `storage.persist()`, calibracion guiada, opciones en UI movil.
+- Fase 4: perfiles en IndexedDB con exportar/importar, duplicar y `storage.persist()`, calibracion guiada y guardada por dispositivo (localStorage `calibraciones`, maximo 16, ligada a la entrada que usa el motor; el id `default` de Chromium comparte clave con "Predeterminada"), opciones en UI movil.
 - Fase 5: CPU del worklet estimada ~21%, accesibilidad, tema claro/oscuro, ayuda propia, barra de pestanas inferior, aviso "Listo." de grabacion de triggers se mantiene 2,5 s.
-- Auditorias 10-27 a 11-24: worklet sin reservas por informe (buffers de modulo), AudioContext iOS interrumpido gestionado (statechange, visibilitychange, boton Reanudar 44px), marcas retiradas de SPEC.md, silencios en sugerencia de acordes.
+- Auditorias 10-27 a 12-01: AudioContext creado y reanudado de forma sincrona en el click (src/audio/open-context.ts), teclado y acorde limpios al detener el micro, worklet sin reservas por informe (buffers de modulo), AudioContext iOS interrumpido gestionado (statechange, visibilitychange, boton Reanudar 44px), marcas retiradas de SPEC.md, silencios en sugerencia de acordes.
 - Limites: e2e con micro falso de Chromium; precision con voz real solo con fixtures; sin medicion de GC ni CPU en Android real.
 - Preview Vercel nunca comprobada (red, proxy 403); PR claude/dev -> main lo abre el usuario.
 - Pendiente global: probar en movil real (iOS y Android), medir CPU y latencia, afinar umbrales con voz real.
