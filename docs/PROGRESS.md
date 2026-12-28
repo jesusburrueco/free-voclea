@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-28 09:10
+- Tarea: Fase 1 "Sugerencia de tonalidad con lista (2/2)".
+- Hecho: src/ui/key-suggest-panel.ts muestra en Tocar hasta 5 escalas (desde 5 notas cantadas) con Oir, Aplicar y Empezar de nuevo, alimentada por `KeyHistogram`. src/audio/scale-player.ts toca la preescucha en un contexto propio, asi funciona con el micro parado y aunque "Sonido interno" este apagado; mientras suena se ignoran las notas del micro para la lista y calla el sinte de la voz. Se elimina `suggestKey` con sus 3 tests, ya sin uso. Ayuda actualizada. 8 tests nuevos y e2e/sugerir-tonalidad.spec.ts (escala de Re mayor por el micro falso).
+- Verificacion: build, test (274), lint y e2e (38, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura: artifacts/sugerir-tonalidad.png.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: backlog sin `[ ]`; la proxima sesion debe anadir tarea segun SPEC.md. Con MIDI activo, el micro aun puede enviar notas por MIDI si oye la preescucha por el altavoz. Probar la preescucha en un iPhone real (segundo AudioContext con el micro activo).
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-25 09:10
 - Tarea: backlog sin `[ ]`; se anade en Fase 1 "Sugerencia de tonalidad con lista" (SPEC.md 2 pide una lista de escalas compatibles, preescucha y confirmacion; la app solo propone una, mayor o menor), partida en 2. Hecha la 1/2.
 - Hecho: src/key.ts con `suggestScales` (14 escalas, ajuste minimo 0,8, desempate por grados cantados y peso de la tonica), `scalePreview` (notas para oir la escala) y `KeyHistogram` (peso por duracion). 10 tests nuevos en test/key.test.ts con histogramas sinteticos, no con los WAV de fixtures. Aun sin uso en la app: la UI sigue con `suggestKey`. Sin UI nueva, por eso sin e2e nuevo.
