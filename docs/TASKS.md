@@ -29,7 +29,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Teclado de salida (2/2): marcar las notas extra del acorde que suena en modo acordes (SPEC.md 2), con tests y e2e 375x812
 - [x] Pegajosidad completa: el control de pegajosidad tambien alarga el tiempo minimo antes de cambiar de nota (SPEC.md 2, histeresis y tiempo), sin cambiar el comportamiento por defecto, con tests
 - [x] Sugerencia de tonalidad con lista (1/2): logica pura que ordena las escalas compatibles de SPEC.md 2 (14 escalas, no solo mayor y menor), con histograma ponderado por duracion y notas de preescucha de cada escala, con tests
-- [ ] Sugerencia de tonalidad con lista (2/2): lista en la pestana Tocar con las escalas sugeridas, boton para oir cada una con el sinte interno y boton para aplicarla (SPEC.md 2, previsualizar y confirmar), sustituyendo la sugerencia unica de `suggestKey`, e2e 375x812
+- [x] Sugerencia de tonalidad con lista (2/2): lista en la pestana Tocar con las escalas sugeridas, boton para oir cada una con el sinte interno y boton para aplicarla (SPEC.md 2, previsualizar y confirmar), sustituyendo la sugerencia unica de `suggestKey`, e2e 375x812
 
 ## Fase 2. Triggers (beatbox)
 - [x] Detector de onsets

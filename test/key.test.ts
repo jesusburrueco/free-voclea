@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KeyHistogram, MIN_SCALE_FIT, scalePreview, suggestKey, suggestScales } from '../src/key';
+import { KeyHistogram, MIN_SCALE_FIT, scalePreview, suggestScales } from '../src/key';
 import { nearestNote } from '../src/notes';
 import { SCALES } from '../src/scales';
 
@@ -8,20 +8,6 @@ const hist = (notes: number[]): number[] => {
   for (const n of notes) w[n % 12] = (w[n % 12] ?? 0) + 1;
   return w;
 };
-
-describe('suggestKey', () => {
-  it('sin notas no sugiere nada', () => {
-    expect(suggestKey(new Array<number>(12).fill(0))).toBeNull();
-  });
-  it('detecta Re mayor', () => {
-    const k = suggestKey(hist([62, 64, 66, 67, 69, 71, 73, 74, 62, 62]));
-    expect(k).toMatchObject({ tonic: 2, scaleId: 'major', fit: 1 });
-  });
-  it('detecta La menor con la tonica dominante', () => {
-    const k = suggestKey(hist([69, 69, 69, 72, 76, 71, 74, 77, 79]));
-    expect(k).toMatchObject({ tonic: 9, scaleId: 'minor' });
-  });
-});
 
 describe('nearestNote', () => {
   it('A4 exacto', () => {

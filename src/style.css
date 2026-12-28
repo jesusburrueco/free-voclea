@@ -676,3 +676,24 @@ meter {
   color: var(--muted);
   font-size: 0.8rem;
 }
+
+.escalas-sugeridas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.escalas-sugeridas li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.escalas-sugeridas li span {
+  flex: 1;
+  min-width: 0;
+}
+.escalas-sugeridas button {
+  margin: 0;
+  padding: 0 12px;
+}

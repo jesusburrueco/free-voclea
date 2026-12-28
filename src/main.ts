@@ -2,9 +2,10 @@ import './style.css';
 import { toDb } from './audio/level';
 import { classifyMicError, isMicSupported, MIC_ERROR_MESSAGES } from './audio/mic-error';
 import { resolveDeviceId, toInputDevices } from './audio/constraints';
-import { midiToName, freqToMidi, nearestNote, NOTE_NAMES } from './notes';
+import { midiToName, freqToMidi, nearestNote } from './notes';
 import { SCALES, getScale } from './scales';
-import { suggestKey } from './key';
+import { mountKeySuggest } from './ui/key-suggest-panel';
+import { playNotes } from './audio/scale-player';
 import { loadSettings, saveSettings, type AppSettings } from './settings';
 import { mountSetup } from './ui/setup';
 import { calibrationFor, calibrationInput, calibrationOnSelect, deviceOptionLabel, isCalibrated, loadCalibrations, rememberCalibration, saveCalibrations, type CalibrationResult } from './calibration';
@@ -70,8 +71,7 @@ if (app) {
             <div><label for="escala">Escala</label>
             <select id="escala" aria-label="Escala">${SCALES.map((sc) => `<option value="${sc.id}">${sc.name}</option>`).join('')}</select></div>
           </div>
-          <p id="sugerencia" class="pista">Canta unas notas para sugerir una tonalidad.</p>
-          <button id="aplicar-tonalidad" type="button" hidden>Aplicar</button>
+          <div id="sugerir-tonalidad"></div>
         </div>
         <div class="tarjeta">
           <h2>Pads</h2>
@@ -253,18 +253,23 @@ if (app) {
     persist();
   });
   app.querySelector('#teclado')?.append(keyboard.el);
-  const keyWeights = new Array<number>(12).fill(0);
-  let keyNotes = 0;
-  const suggestEl = app.querySelector<HTMLParagraphElement>('#sugerencia');
-  const applyKeyBtn = app.querySelector<HTMLButtonElement>('#aplicar-tonalidad');
-  let suggested: ReturnType<typeof suggestKey> = null;
-  applyKeyBtn?.addEventListener('click', () => {
-    if (!suggested || !tonicSel || !scaleSel) return;
-    tonicSel.value = String(suggested.tonic);
-    scaleSel.value = suggested.scaleId;
-    applyScale();
-    refreshWheelScale();
-    persist();
+  const keySuggest = mountKeySuggest(app.querySelector<HTMLElement>('#sugerir-tonalidad') as HTMLElement, {
+    apply: (tonic, scaleId) => {
+      if (!tonicSel || !scaleSel) return;
+      tonicSel.value = String(tonic);
+      scaleSel.value = scaleId;
+      applyScale();
+      refreshWheelScale();
+      persist();
+    },
+    play: (notes, onEnd) => {
+      // El micro puede oir la preescucha: el sinte de la voz calla mientras suena.
+      engine?.setSound(false);
+      return playNotes(notes, () => {
+        engine?.setSound(sound?.checked ?? true);
+        onEnd();
+      });
+    },
   });
   let inScale: ReadonlySet<number> = new Set(Array.from({ length: 12 }, (_, i) => i));
   const refreshWheelScale = (): void => {
@@ -422,6 +427,7 @@ if (app) {
         triggers.onEngineStop();
         panel.setCcLevels(allFollowers(0));
         heldNote = null;
+        keySuggest.noteOff();
         // El worklet ya no informa: limpiar a mano la nota y el acorde que quedaron marcados.
         keyboard.setActive(null);
         keyboard.setChord(null);
@@ -450,19 +456,12 @@ if (app) {
             if (ev.type === 'on') {
               heldNote = ev.note;
               keyboard.setActive(((ev.note % 12) + 12) % 12);
-              if (freq && freq > 0) {
-                const pc = (((nearestNote(freq).note % 12) + 12) % 12) as number;
-                keyWeights[pc] = (keyWeights[pc] ?? 0) + 1;
-                keyNotes++;
-                suggested = keyNotes >= 5 ? suggestKey(keyWeights) : null;
-                if (suggested && suggestEl && applyKeyBtn) {
-                  suggestEl.textContent = `Sugerencia: ${NOTE_NAMES[suggested.tonic]} ${suggested.scaleId === 'major' ? 'mayor' : 'menor'}`;
-                  applyKeyBtn.hidden = false;
-                }
-              }
+              if (freq && freq > 0) keySuggest.noteOn(nearestNote(freq).note);
+              else keySuggest.noteOff();
               resetBend();
             } else if (ev.note === heldNote) {
               heldNote = null;
+              keySuggest.noteOff();
               keyboard.setActive(null);
             }
             if (noteEl && ev.type === 'on') noteEl.textContent = midiToName(ev.note);
