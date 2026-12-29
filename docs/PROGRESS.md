@@ -10,6 +10,15 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-29 13:00
+- Tarea: auditoria semanal (diff de 7 dias, 10 commits: seguidores de vocal en CC, lista de escalas sugeridas, preescucha sin eco por MIDI).
+- Hallazgos: activar el micro o pulsar "Sonido interno" con una preescucha sonando reactivaba el sinte de la voz, que sonaba con lo que oia el micro (posible realimentacion); al acabar volvia 0,4 s antes que el MIDI. Corregido.
+- Hallazgos: `cancelAndHoldAtTime` no existe en Firefox (datos de MDN): `Synth.noteOff` lanzaba error, y con la preescucha nueva la voz se quedaba en pausa para siempre. Corregido; sin probar en Firefox real.
+- Hallazgos: el analisis de vocales no reserva memoria propia, solo corre con su CC activo o el panel a la vista y no cambia ventana ni ritmo de informe: sin regresion de latencia. Tests de la semana con valores concretos; sin marcas ni rayas largas; botones nuevos >= 44 px y sin desborde a 375 px.
+- Arreglados: `applySound` en src/main.ts como unico sitio que activa el sinte (2 e2e nuevos) y respaldo en src/audio/synth.ts (1 test); los tres fallaban sin el arreglo. PROGRESS.md resumido (17 entradas).
+- Tareas creadas: 1 "AUDIT:" al principio de Fase 1 (que mas oye el micro durante la preescucha, y pads internos mudos).
+- Verificacion: build, test (276), lint y e2e (41, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium.
+
 ## 2026-12-29 09:11
 - Tarea: backlog sin `[ ]`; se anade en Fase 1 "Preescucha de escalas sin eco por MIDI" (pendiente anotado en la sesion anterior, SPEC.md 2) y se completa.
 - Hecho: `MidiOutput.setVoicePaused` corta las notas vivas y descarta notas, bend y CC de la voz; src/main.ts la activa al empezar la preescucha y la quita `PREVIEW_GUARD` (0,4 s) despues de acabar, reenviando los CC actuales. src/ui/triggers.ts no manda los golpes del micro en la pausa; los pads tactiles si. Ayuda actualizada. 1 test nuevo y 1 e2e con puerto MIDI falso y micro falso cantando (sin la pausa se escapan 3 notas y falla).
@@ -91,71 +100,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente: Medidores de los seguidores de CC (2/2): medidor pulsable por seguidor en la UI de CC, e2e 375x812.
 - Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
 
-## 2026-12-14 09:30
-- Tarea: Fase 3 "Controles de umbral de entrada por seguidor en la UI de CC".
-- Hecho: src/ui/output-panel.ts con "Entrada minima" y "Entrada maxima" por seguidor (volumen y timbre), pista explicativa y guardado en `salida` (perfil). Un umbral invertido o vacio conserva el anterior en vez de volver a 0..127. 3 tests jsdom en test/output-panel-cc.test.ts y e2e nuevo e2e/cc-umbral.spec.ts (validacion, >= 44 px, persiste tras recargar, sin scroll horizontal).
-- Verificacion: build, test (227), lint y e2e (35) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/cc-umbral.png`.
-- Preview Vercel: produccion no comprobada (red, proxy 403).
-- Siguiente: backlog sin `[ ]`; la proxima sesion debe anadir tarea segun SPEC.md.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-12-11 09:15
-- Tarea: Fase 3 "Umbral de entrada minimo y maximo por seguidor de CC" (SPEC.md 5).
-- Hecho: src/audio/cc.ts con `inMin`/`inMax` (0..127, inMin < inMax; vacio o invertido vuelve a 0..127) por ruta y `applyInputThreshold`, aplicado antes del suavizado y del rango de salida; por defecto igual que antes. output-panel.ts conserva el umbral al leer la UI. 3 tests nuevos en test/cc.test.ts. Sin UI nueva, por eso sin e2e nuevo; se anade la tarea de controles.
-- Verificacion: build, test (224), lint y e2e (34) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
-- Preview Vercel: produccion no comprobada (red, proxy 403).
-- Siguiente: Controles de umbral de entrada por seguidor en la UI de CC, e2e 375x812.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-12-10 09:15
-- Tarea: Fase 3 "Rango de salida y suavizado de CC (2/2)": controles en la UI de CC y guardado en perfil.
-- Hecho: src/ui/output-panel.ts con "Salida minima", "Salida maxima" (0..127, invertible) y "Suavizado (%)" (0..95) por seguidor (volumen y timbre), pista de inversion; se guardan en `salida` (parte del perfil). 3 tests jsdom en test/output-panel-cc.test.ts y e2e nuevo e2e/cc-rango.spec.ts (limites, >= 44 px, persiste tras recargar).
-- Verificacion: build, test (221), lint y e2e (34) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/cc-rango.png`.
-- Preview Vercel: produccion no comprobada (red, proxy 403).
-- Siguiente: Umbral de entrada minimo y maximo por seguidor de CC.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-12-09 09:10
-- Tarea: backlog sin `[ ]`; se anade en Fase 3 "Rango de salida y suavizado de CC" (SPEC.md 5: rango de salida y respuesta por seguidor; la app solo tenia CC, canal y on/off), partida en 2. Hecha la 1/2. Tambien se anade "Umbral de entrada minimo y maximo por seguidor de CC".
-- Hecho: src/audio/cc.ts con `outMin`, `outMax` (0..127, invertible) y `smoothing` (0..0.95, defecto 0.6 = coeficiente 0.4 de antes) por ruta, `scaleToRange`, y al callar se manda el minimo del rango. Saneado retrocompatible; output-panel.ts conserva los campos nuevos al leer la UI. 4 tests nuevos en test/cc.test.ts. Sin UI nueva, por eso sin e2e nuevo.
-- Verificacion: build, test (218), lint y e2e (33) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Sin capturas nuevas.
-- Preview Vercel: produccion no comprobada (red, curl sin respuesta).
-- Siguiente: Rango de salida y suavizado de CC (2/2): controles en la UI de CC y guardado en perfil, e2e 375x812.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-12-08 13:00
-- Tarea: auditoria semanal (diff de 7 dias, 8 commits: AudioContext dentro del gesto, calibracion ligada a la entrada del motor, hasta 8 triggers, 12 ejemplos con indicadores).
-- Hallazgos: los dos AUDIT de la semana pasada estan bien resueltos; `openAudioContext` crea y reanuda de forma sincrona y `withOpenedContext` cierra el contexto si falla la carga. Sin asignaciones nuevas en el worklet.
-- Hallazgos: Quitar o Borrar con un sonido armado no desincroniza el worklet (`syncEngine` reenvia `arm`), pero no habia test que lo cubriera. Un golpe ya en vuelo al quitar un slot puede llegar con el indice antiguo (ventana de milisegundos, impacto minimo).
-- Hallazgos: sin marcas ni rayas largas; botones >= 44px, fila de 12 indicadores de unos 260px y sin desborde a 375px con 8 triggers.
-- Arreglados: test/triggers-armed.test.ts (jsdom, 3 tests) fija que el worklet sigue al slot armado al quitar y borrar. PROGRESS.md con 14 entradas: no hace falta resumir.
-- Tareas creadas: ninguna.
-- Verificacion: build, test (214) y e2e (33) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium.
-
-## 2026-12-08 09:15
-- Tarea: backlog sin `[ ]`; se anade y hace en Fase 2 "Ejemplos por trigger" (SPEC.md 3: hasta 12 ejemplos por trigger y un indicador que se ilumina por ejemplo; la app guardaba 20 y solo mostraba texto).
-- Hecho: `MAX_EXAMPLES_PER_SLOT` pasa a 12 (el saneado conserva los 12 mas recientes) y `exampleLights` en src/beat/slots.ts; src/ui/triggers.ts muestra "N de 12 ejemplos" y una fila de 12 indicadores (`.luces`, rol img con etiqueta). 2 tests en test/slots.test.ts y e2e/triggers.spec.ts comprueba 5 de 12 encendidos.
-- Verificacion: build, test (211), lint y e2e (33) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Capturas `artifacts/triggers-listo.png` y `artifacts/pestana-beatbox.png`.
-- Preview Vercel: produccion no comprobada (red, proxy 403).
-- Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android) con 8 triggers entrenados.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## 2026-12-07 09:15
-- Tarea: Fase 2 "Hasta 8 triggers (2/2)": botones Anadir y Quitar en la pestana Triggers.
-- Hecho: src/ui/triggers.ts con boton "Anadir trigger" (desactivado con 8), "Quitar" por sonido (desactivado con 4), contador "N de 8 triggers"; pads, motor (ejemplos y voces) y guardado en `triggers` (parte del perfil) siguen el numero de slots. `armedAfterRemove` en src/beat/slots.ts ajusta el slot armado al quitar. El boton Borrar pasa a etiquetarse "Borrar ejemplos del sonido N". 1 test nuevo y e2e/triggers-numero.spec.ts.
-- Verificacion: build, test (209), lint y e2e (33) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura `artifacts/triggers-numero.png`.
-- Preview Vercel: produccion no comprobada (red, curl sin respuesta).
-- Siguiente: no quedan tareas `[ ]`; probar en movil real (iOS y Android) con 8 triggers entrenados.
-- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
-
-## Resumen hasta 2026-12-04
+## Resumen hasta 2026-12-14
 - Fase 0: Vite 8 + TS 6 estricto, ESLint 10, Vitest 5, Playwright 1.64 a 375x812 (aqui hace falta CHROMIUM_PATH=/opt/pw-browsers/chromium). PWA propia, getUserMedia + AudioWorklet.
 - Fase 1: YIN con diezmado, segmentacion con histeresis, cuantizacion a escala, sinte interno, Web MIDI, pitch bend, latencia, teclado de silenciado, rueda de afinacion tactil (silencia con click, sincronizada con el teclado), sugerencia de tonalidad, teclado marca notas fuera de escala y notas extra del acorde, pegajosidad escala histeresis y tiempo de cambio.
-- Fase 2: onsets, MFCC en el worklet, k-NN entrenado por el usuario, kit interno, velocidad por energia; e2e/triggers.spec.ts estabilizado (espera a "5 ejemplos"); logica de 4 a 8 slots en src/beat/slots.ts.
-- Fase 3: acordes diatonicos con variantes, bajo e inversiones, CC por volumen y timbre, octava, rango, canales, presets de sinte, mapeos Pop y Pop avanzado, sugerencia de acordes para una melodia (con silencios).
+- Fase 2: onsets, MFCC en el worklet, k-NN entrenado por el usuario, kit interno, velocidad por energia; e2e/triggers.spec.ts estabilizado (espera a "5 ejemplos"); de 4 a 8 triggers con Anadir y Quitar (src/beat/slots.ts, src/ui/triggers.ts), maximo 12 ejemplos por sonido con fila de indicadores.
+- Fase 3: acordes diatonicos con variantes, bajo e inversiones, CC por volumen y timbre con umbral de entrada, rango de salida invertible y suavizado por seguidor (src/audio/cc.ts, controles en src/ui/output-panel.ts), octava, rango, canales, presets de sinte, mapeos Pop y Pop avanzado, sugerencia de acordes para una melodia (con silencios).
 - Fase 4: perfiles en IndexedDB con exportar/importar, duplicar y `storage.persist()`, calibracion guiada y guardada por dispositivo (localStorage `calibraciones`, maximo 16, ligada a la entrada que usa el motor; el id `default` de Chromium comparte clave con "Predeterminada"), opciones en UI movil.
 - Fase 5: CPU del worklet estimada ~21%, accesibilidad, tema claro/oscuro, ayuda propia, barra de pestanas inferior, aviso "Listo." de grabacion de triggers se mantiene 2,5 s.
-- Auditorias 10-27 a 12-01: AudioContext creado y reanudado de forma sincrona en el click (src/audio/open-context.ts), teclado y acorde limpios al detener el micro, worklet sin reservas por informe (buffers de modulo), AudioContext iOS interrumpido gestionado (statechange, visibilitychange, boton Reanudar 44px), marcas retiradas de SPEC.md, silencios en sugerencia de acordes.
+- Auditorias 10-27 a 12-08: AudioContext creado y reanudado de forma sincrona en el click (src/audio/open-context.ts), teclado y acorde limpios al detener el micro, worklet sin reservas por informe (buffers de modulo), AudioContext iOS interrumpido gestionado (statechange, visibilitychange, boton Reanudar 44px), marcas retiradas de SPEC.md, silencios en sugerencia de acordes, test de que el worklet sigue al slot armado al quitar y borrar.
 - Limites: e2e con micro falso de Chromium; precision con voz real solo con fixtures; sin medicion de GC ni CPU en Android real.
 - Preview Vercel nunca comprobada (red, proxy 403); PR claude/dev -> main lo abre el usuario.
 - Pendiente global: probar en movil real (iOS y Android), medir CPU y latencia, afinar umbrales con voz real.
