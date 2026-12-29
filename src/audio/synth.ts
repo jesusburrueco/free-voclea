@@ -50,6 +50,8 @@ export function getPreset(id: string): SynthPreset {
 interface Voice {
   osc: OscillatorNode;
   gain: GainNode;
+  /** Ganancia programada de la voz en un instante del contexto. */
+  level: (time: number) => number;
 }
 
 /** Sinte con un solo grupo de notas a la vez (una nota o un acorde): osciladores con envolvente ADSR y filtro opcional. */
@@ -87,7 +89,8 @@ export class Synth {
     this.noteOff();
     const list = typeof notes === 'number' ? [notes] : notes;
     const now = this.ctx.currentTime;
-    const { attack, decay, sustain } = this.preset.env;
+    const env = this.preset.env;
+    const { attack, decay, sustain } = env;
     // Con varias voces se baja cada una para no saturar.
     const trim = 1 / Math.sqrt(Math.max(1, list.length));
     for (const note of list) {
@@ -100,7 +103,7 @@ export class Synth {
       gain.gain.linearRampToValueAtTime(trim * sustain, now + attack + decay);
       osc.connect(gain).connect(this.filter);
       osc.start(now);
-      this.voices.push({ osc, gain });
+      this.voices.push({ osc, gain, level: (t) => trim * envelopeGain(env, t - now) });
     }
   }
 
@@ -112,8 +115,14 @@ export class Synth {
   noteOff(): void {
     const now = this.ctx.currentTime;
     const { release } = this.preset.env;
-    for (const { osc, gain } of this.voices) {
-      gain.gain.cancelAndHoldAtTime(now);
+    for (const { osc, gain, level } of this.voices) {
+      if ('cancelAndHoldAtTime' in gain.gain) gain.gain.cancelAndHoldAtTime(now);
+      else {
+        // Firefox no lo implementa: fijar a mano el nivel que llevaba la envolvente.
+        const param = gain.gain as AudioParam;
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(level(now), now);
+      }
       gain.gain.linearRampToValueAtTime(0, now + release);
       osc.stop(now + release + 0.02);
       osc.onended = () => gain.disconnect();
