@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-29 09:11
+- Tarea: backlog sin `[ ]`; se anade en Fase 1 "Preescucha de escalas sin eco por MIDI" (pendiente anotado en la sesion anterior, SPEC.md 2) y se completa.
+- Hecho: `MidiOutput.setVoicePaused` corta las notas vivas y descarta notas, bend y CC de la voz; src/main.ts la activa al empezar la preescucha y la quita `PREVIEW_GUARD` (0,4 s) despues de acabar, reenviando los CC actuales. src/ui/triggers.ts no manda los golpes del micro en la pausa; los pads tactiles si. Ayuda actualizada. 1 test nuevo y 1 e2e con puerto MIDI falso y micro falso cantando (sin la pausa se escapan 3 notas y falla).
+- Verificacion: build, test (275), lint y e2e (39, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Capturas: artifacts/preescucha-midi.png y ayuda.png.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: backlog sin `[ ]`; la proxima sesion debe anadir tarea segun SPEC.md. Candidatas: borrar todo el banco de triggers de una vez (SPEC.md 3, solo hay borrado por sonido); si se activa el micro con una preescucha ya sonando, el sinte interno de la voz no calla. Probar la preescucha en un iPhone real.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-28 09:10
 - Tarea: Fase 1 "Sugerencia de tonalidad con lista (2/2)".
 - Hecho: src/ui/key-suggest-panel.ts muestra en Tocar hasta 5 escalas (desde 5 notas cantadas) con Oir, Aplicar y Empezar de nuevo, alimentada por `KeyHistogram`. src/audio/scale-player.ts toca la preescucha en un contexto propio, asi funciona con el micro parado y aunque "Sonido interno" este apagado; mientras suena se ignoran las notas del micro para la lista y calla el sinte de la voz. Se elimina `suggestKey` con sus 3 tests, ya sin uso. Ayuda actualizada. 8 tests nuevos y e2e/sugerir-tonalidad.spec.ts (escala de Re mayor por el micro falso).
