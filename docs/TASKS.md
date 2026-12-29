@@ -30,6 +30,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Pegajosidad completa: el control de pegajosidad tambien alarga el tiempo minimo antes de cambiar de nota (SPEC.md 2, histeresis y tiempo), sin cambiar el comportamiento por defecto, con tests
 - [x] Sugerencia de tonalidad con lista (1/2): logica pura que ordena las escalas compatibles de SPEC.md 2 (14 escalas, no solo mayor y menor), con histograma ponderado por duracion y notas de preescucha de cada escala, con tests
 - [x] Sugerencia de tonalidad con lista (2/2): lista en la pestana Tocar con las escalas sugeridas, boton para oir cada una con el sinte interno y boton para aplicarla (SPEC.md 2, previsualizar y confirmar), sustituyendo la sugerencia unica de `suggestKey`, e2e 375x812
+- [x] Preescucha de escalas sin eco por MIDI: mientras suena la preescucha (SPEC.md 2) y durante su margen final, lo que oiga el micro (notas, bend, CC y golpes) no sale por MIDI y las notas vivas se cortan, con tests y e2e 375x812
 
 ## Fase 2. Triggers (beatbox)
 - [x] Detector de onsets

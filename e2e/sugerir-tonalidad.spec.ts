@@ -78,3 +78,34 @@ test('cantar una escala muestra una lista que se puede oir y aplicar', async ({ 
   await expect(page.locator('#tonica')).toHaveValue('2');
   await expect(page.locator('#escala')).toHaveValue('major');
 });
+
+test('la preescucha no sale por MIDI aunque el micro siga oyendo notas', async ({ page }) => {
+  await page.addInitScript(() => {
+    const log: { status: number; preescucha: boolean }[] = [];
+    const send = (d: number[]): void => void log.push({ status: d[0] ?? 0, preescucha: !!document.querySelector('[aria-label^="Parar "]') });
+    const access = { outputs: { values: () => [{ id: 'p1', name: 'Puerto de prueba', send }] }, onstatechange: null };
+    Object.defineProperty(navigator, 'requestMIDIAccess', { value: () => Promise.resolve(access), configurable: true });
+    Object.assign(window, { midiLog: log });
+  });
+  const notasOn = (preescucha: boolean): Promise<number> =>
+    page.evaluate((p) => (window as unknown as { midiLog: { status: number; preescucha: boolean }[] }).midiLog.filter((m) => (m.status & 0xf0) === 0x90 && m.preescucha === p).length, preescucha);
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Ajustes' }).click();
+  await page.getByRole('button', { name: 'Activar MIDI' }).click();
+  await page.getByLabel('Puerto MIDI', { exact: true }).selectOption('p1');
+  await page.getByRole('tab', { name: 'Tocar' }).click();
+  await page.getByRole('button', { name: 'Activar micro' }).click();
+  const oir = page.getByRole('button', { name: 'Oir D Mayor', exact: true });
+  await expect(oir).toBeVisible({ timeout: 20000 });
+  const antes = await notasOn(false);
+  expect(antes).toBeGreaterThan(0);
+
+  // La preescucha dura unos 2 s: el micro falso canta varias notas mientras suena.
+  await oir.tap();
+  await expect(page.getByRole('button', { name: 'Parar D Mayor', exact: true })).toBeVisible();
+  await page.screenshot({ path: 'artifacts/preescucha-midi.png', fullPage: true });
+  await expect(oir).toBeVisible();
+  expect(await notasOn(true)).toBe(0);
+  // Al terminar, la voz vuelve a salir por MIDI.
+  await expect.poll(() => notasOn(false), { timeout: 10000 }).toBeGreaterThan(antes);
+});

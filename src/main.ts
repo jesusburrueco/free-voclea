@@ -4,7 +4,7 @@ import { classifyMicError, isMicSupported, MIC_ERROR_MESSAGES } from './audio/mi
 import { resolveDeviceId, toInputDevices } from './audio/constraints';
 import { midiToName, freqToMidi, nearestNote } from './notes';
 import { SCALES, getScale } from './scales';
-import { mountKeySuggest } from './ui/key-suggest-panel';
+import { PREVIEW_GUARD, mountKeySuggest } from './ui/key-suggest-panel';
 import { playNotes } from './audio/scale-player';
 import { loadSettings, saveSettings, type AppSettings } from './settings';
 import { mountSetup } from './ui/setup';
@@ -173,6 +173,23 @@ if (app) {
   // Se eligio otra entrada con el micro activo: su calibracion se aplica al reactivarlo.
   let inputChangedWhileActive = false;
   let midi: MidiOutput | null = null;
+  // Mientras suena una preescucha el micro puede oirla: nada de lo que capte debe salir por MIDI.
+  let voicePaused = false;
+  let resumeTimer: ReturnType<typeof setTimeout> | undefined;
+  const pauseVoiceMidi = (): void => {
+    clearTimeout(resumeTimer);
+    voicePaused = true;
+    midi?.setVoicePaused(true);
+  };
+  const resumeVoiceMidi = (): void => {
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => {
+      voicePaused = false;
+      midi?.setVoicePaused(false);
+      // Los CC descartados en la pausa se dan por enviados: olvidarlos para que salga el valor actual.
+      cc.setConfig(panel.state().cc);
+    }, PREVIEW_GUARD * 1000);
+  };
   const cc = new CcMapper();
   // Con el panel de CC a la vista se mide tambien lo puenteado, para que sus medidores se muevan (SPEC.md 5).
   let ccVisible = false;
@@ -265,7 +282,9 @@ if (app) {
     play: (notes, onEnd) => {
       // El micro puede oir la preescucha: el sinte de la voz calla mientras suena.
       engine?.setSound(false);
+      pauseVoiceMidi();
       return playNotes(notes, () => {
+        resumeVoiceMidi();
         engine?.setSound(sound?.checked ?? true);
         onEnd();
       });
@@ -369,6 +388,7 @@ if (app) {
       return;
     }
     midi = res.midi;
+    midi.setVoicePaused(voicePaused);
     triggers.onMidi();
     midi.onPortsChange(refreshPorts);
     refreshPorts();

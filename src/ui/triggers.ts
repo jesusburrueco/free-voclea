@@ -259,7 +259,8 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
     onHit(slot: number, velocity: number): void {
       const s = state.slots[slot];
       if (!s) return;
-      if (s.dest !== 'interno') deps.midi()?.sendTrigger(s.note, s.velocity ? velocity : FIXED_VELOCITY);
+      const midi = deps.midi();
+      if (s.dest !== 'interno' && midi && !midi.voicePaused) midi.sendTrigger(s.note, s.velocity ? velocity : FIXED_VELOCITY);
       if (hitMayOverwriteStatus(performance.now(), holdUntil)) status.textContent = `${s.name} (${velocity})`;
       flash(slot);
     },

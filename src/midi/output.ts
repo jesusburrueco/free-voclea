@@ -43,7 +43,20 @@ export class MidiOutput {
   /** Canal de los triggers de percusion (General MIDI: 10). */
   triggerChannel = 10;
 
+  private paused = false;
+
   constructor(private readonly access: AccessLike) {}
+
+  /** Con la voz en pausa no sale nada de lo que oye el micro; los pads tactiles siguen sonando. */
+  get voicePaused(): boolean {
+    return this.paused;
+  }
+
+  /** Al pausar se cortan las notas vivas, para que ninguna quede colgada. */
+  setVoicePaused(on: boolean): void {
+    if (on && !this.paused) this.allNotesOff();
+    this.paused = on;
+  }
 
   static async request(nav: NavigatorLike): Promise<MidiResult> {
     if (!nav.requestMIDIAccess) return { ok: false, reason: 'unsupported' };
@@ -90,7 +103,7 @@ export class MidiOutput {
   /** Salida de melodia o acordes: una nota por cada elemento, en su canal. */
   sendOut(ev: OutEvent, velocity = NOTE_VELOCITY): void {
     const out = this.current();
-    if (!out) return;
+    if (!out || (this.paused && ev.type === 'on')) return;
     for (const note of ev.notes) {
       const key = `${ev.channel}:${note}`;
       if (ev.type === 'on') this.sounding.add(key);
@@ -101,6 +114,7 @@ export class MidiOutput {
 
   /** Mensaje de control (CC) en un canal. */
   sendCc(controller: number, value: number, channel = this.channel): void {
+    if (this.paused) return;
     const ch = Math.min(16, Math.max(1, Math.round(channel))) - 1;
     this.current()?.send([0xb0 | ch, Math.min(127, Math.max(0, Math.round(controller))), Math.min(127, Math.max(0, Math.round(value)))]);
   }
@@ -117,6 +131,7 @@ export class MidiOutput {
 
   /** Envia un valor de pitch bend de 14 bits (centro 8192). */
   sendBend(value: number, channel = this.channel): void {
+    if (this.paused) return;
     this.current()?.send(bendMessage(value, channel));
   }
 

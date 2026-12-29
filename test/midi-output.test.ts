@@ -64,4 +64,23 @@ describe('MidiOutput', () => {
     expect(m.selectedId).toBeNull();
     expect(called).toBe(1);
   });
+  it('con la voz en pausa corta lo vivo y descarta notas, bend y CC, pero no los pads', () => {
+    const { access, sent } = fake(['a']);
+    const m = new MidiOutput(access);
+    m.select('a');
+    m.sendOut({ part: 'melody', type: 'on', notes: [60], channel: 1 });
+    m.setVoicePaused(true);
+    expect(sent['a']).toEqual([[0x90, 60, 100], [0x80, 60, 0], [0xe0, 0, 64]]);
+    sent['a']?.splice(0);
+    m.sendOut({ part: 'melody', type: 'on', notes: [62], channel: 1 });
+    m.sendBend(9000);
+    m.sendCc(11, 80);
+    expect(sent['a']).toEqual([]);
+    m.sendTrigger(36, 100);
+    expect(sent['a']).toEqual([[0x99, 36, 100]]);
+    m.setVoicePaused(false);
+    m.sendOut({ part: 'melody', type: 'on', notes: [64], channel: 1 });
+    m.sendCc(11, 80);
+    expect(sent['a']?.slice(1)).toEqual([[0x90, 64, 100], [0xb0, 11, 80]]);
+  });
 });
