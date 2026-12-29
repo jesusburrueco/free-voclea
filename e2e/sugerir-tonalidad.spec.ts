@@ -109,3 +109,44 @@ test('la preescucha no sale por MIDI aunque el micro siga oyendo notas', async (
   // Al terminar, la voz vuelve a salir por MIDI.
   await expect.poll(() => notasOn(false), { timeout: 10000 }).toBeGreaterThan(antes);
 });
+
+for (const caso of ['activar el micro', 'reactivar el sonido interno'] as const) {
+  test(`${caso} durante la preescucha no hace sonar el sinte de la voz`, async ({ page }) => {
+    // Cuenta los osciladores del contexto del micro: la preescucha usa el suyo propio.
+    await page.addInitScript(() => {
+      const micro = new WeakSet<BaseAudioContext>();
+      const log: boolean[] = [];
+      const source = AudioContext.prototype.createMediaStreamSource;
+      AudioContext.prototype.createMediaStreamSource = function (s) {
+        micro.add(this);
+        return source.call(this, s);
+      };
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (t) {
+        if (micro.has(this.context)) log.push(!!document.querySelector('[aria-label^="Parar "]'));
+        start.call(this, t);
+      };
+      Object.assign(window, { vozLog: log });
+    });
+    const notasVoz = (preescucha: boolean): Promise<number> =>
+      page.evaluate((p) => (window as unknown as { vozLog: boolean[] }).vozLog.filter((x) => x === p).length, preescucha);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Activar micro' }).click();
+    const oir = page.getByRole('button', { name: 'Oir D Mayor', exact: true });
+    await expect(oir).toBeVisible({ timeout: 20000 });
+    if (caso === 'activar el micro') await page.getByRole('button', { name: 'Detener' }).click();
+    const antes = await notasVoz(false);
+    expect(antes).toBeGreaterThan(0);
+
+    await oir.tap();
+    if (caso === 'activar el micro') await page.getByRole('button', { name: 'Activar micro' }).click();
+    else for (let i = 0; i < 2; i++) await page.locator('#sonido').dispatchEvent('click');
+    await expect(page.locator('#sonido')).toBeChecked();
+    await expect(page.locator('#estado')).toHaveText('Micro activo');
+    await expect(page.getByRole('button', { name: 'Parar D Mayor', exact: true })).toBeVisible();
+    await expect(oir).toBeVisible();
+    expect(await notasVoz(true)).toBe(0);
+    // Al terminar, la voz vuelve a sonar.
+    await expect.poll(() => notasVoz(false), { timeout: 10000 }).toBeGreaterThan(antes);
+  });
+}

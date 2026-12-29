@@ -173,18 +173,22 @@ if (app) {
   // Se eligio otra entrada con el micro activo: su calibracion se aplica al reactivarlo.
   let inputChangedWhileActive = false;
   let midi: MidiOutput | null = null;
-  // Mientras suena una preescucha el micro puede oirla: nada de lo que capte debe salir por MIDI.
+  // Mientras suena una preescucha el micro puede oirla: nada de lo que capte debe sonar ni salir por MIDI.
   let voicePaused = false;
   let resumeTimer: ReturnType<typeof setTimeout> | undefined;
-  const pauseVoiceMidi = (): void => {
+  // Unico sitio que activa el sinte interno: nunca suena durante una preescucha, o el micro lo realimentaria.
+  const applySound = (): void => engine?.setSound(!voicePaused && (sound?.checked ?? true));
+  const pauseVoice = (): void => {
     clearTimeout(resumeTimer);
     voicePaused = true;
+    applySound();
     midi?.setVoicePaused(true);
   };
-  const resumeVoiceMidi = (): void => {
+  const resumeVoice = (): void => {
     clearTimeout(resumeTimer);
     resumeTimer = setTimeout(() => {
       voicePaused = false;
+      applySound();
       midi?.setVoicePaused(false);
       // Los CC descartados en la pausa se dan por enviados: olvidarlos para que salga el valor actual.
       cc.setConfig(panel.state().cc);
@@ -281,11 +285,9 @@ if (app) {
     },
     play: (notes, onEnd) => {
       // El micro puede oir la preescucha: el sinte de la voz calla mientras suena.
-      engine?.setSound(false);
-      pauseVoiceMidi();
+      pauseVoice();
       return playNotes(notes, () => {
-        resumeVoiceMidi();
-        engine?.setSound(sound?.checked ?? true);
+        resumeVoice();
         onEnd();
       });
     },
@@ -395,7 +397,7 @@ if (app) {
     if (midiBtn) midiBtn.hidden = true;
   });
   portSel?.addEventListener('change', () => midi?.select(portSel.value || null));
-  sound?.addEventListener('change', () => engine?.setSound(sound.checked));
+  sound?.addEventListener('change', applySound);
 
   const readSaved = (): string | undefined => {
     try {
@@ -509,7 +511,7 @@ if (app) {
         inputChangedWhileActive = false;
         if (startCal) applyCalibration(startCal);
         triggers.onEngineStart();
-        engine.setSound(sound?.checked ?? true);
+        applySound();
         applyScale();
         applyPanel(panel.state());
         engine.setMuted(keyboard.muted);
