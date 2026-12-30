@@ -41,6 +41,8 @@ export interface Engine {
   setVoices(voices: readonly string[]): void;
   /** Activa o silencia el sinte interno. */
   setSound(on: boolean): void;
+  /** Calla lo que dispara el micro (notas y golpes); los pads tactiles siguen sonando. */
+  setVoicePaused(on: boolean): void;
   /** Desviacion de la voz respecto a la nota viva, en semitonos (0 para quitarla). */
   setBend(semitones: number, parts?: { melody: boolean; chords: boolean }): void;
   /** Estimacion actual de latencia extremo a extremo. */
@@ -82,6 +84,11 @@ export async function startEngine(onLevel: (level: Level) => void, deviceId?: st
     const router = new OutputRouter();
     router.setSettings(defaultOutputSettings);
     let sound = true;
+    let voicePaused = false;
+    const silenceVoice = (): void => {
+      synth.noteOff();
+      chordSynth.noteOff();
+    };
     const mapper = new NoteMapper();
     const drums = new DrumKit(ctx);
     let voices: readonly string[] = [];
@@ -91,7 +98,7 @@ export async function startEngine(onLevel: (level: Level) => void, deviceId?: st
         if (e.data.kind === 'hit') {
           if (!triggersOn) return;
           const voice = voices[e.data.slot];
-          if (sound && voice) drums.trigger(voice, e.data.velocity);
+          if (sound && !voicePaused && voice) drums.trigger(voice, e.data.velocity);
           triggers?.onHit(e.data.slot, e.data.velocity);
         } else triggers?.onExample(e.data.slot, e.data.vec);
         return;
@@ -101,7 +108,7 @@ export async function startEngine(onLevel: (level: Level) => void, deviceId?: st
       const out = router.process(events);
       for (const ev of out) {
         const target = ev.part === 'melody' ? synth : chordSynth;
-        if (ev.type === 'on' && sound) target.noteOn(ev.notes);
+        if (ev.type === 'on' && sound && !voicePaused) target.noteOn(ev.notes);
         else if (ev.type === 'off') target.noteOff();
       }
       e.data.out = out;
@@ -167,15 +174,15 @@ export async function startEngine(onLevel: (level: Level) => void, deviceId?: st
       },
       setSound(on) {
         sound = on;
-        if (!on) {
-          synth.noteOff();
-          chordSynth.noteOff();
-        }
+        if (!on) silenceVoice();
+      },
+      setVoicePaused(on) {
+        voicePaused = on;
+        if (on) silenceVoice();
       },
       setOutput(settings) {
         const off = router.setSettings(settings);
-        synth.noteOff();
-        chordSynth.noteOff();
+        silenceVoice();
         return off;
       },
       setPresets(melody, chord) {

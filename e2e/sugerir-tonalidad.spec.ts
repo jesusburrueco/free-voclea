@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { abrirTodo } from './helpers';
 
 /** WAV mono 16 bits con una escala de Re mayor (senos de 0,5 s separados por silencios), en bucle por Chromium. */
 function melodiaWav(path: string): void {
@@ -150,3 +151,52 @@ for (const caso of ['activar el micro', 'reactivar el sonido interno'] as const)
     await expect.poll(() => notasVoz(false), { timeout: 10000 }).toBeGreaterThan(antes);
   });
 }
+
+test('durante la preescucha los pads suenan, pero ni la grabacion ni la calibracion oyen el micro', async ({ page }) => {
+  // Cuenta lo que suena en el contexto del micro (voz y pads) mientras hay una preescucha.
+  await page.addInitScript(() => {
+    const micro = new WeakSet<BaseAudioContext>();
+    const log = { n: 0 };
+    const source = AudioContext.prototype.createMediaStreamSource;
+    AudioContext.prototype.createMediaStreamSource = function (s) {
+      micro.add(this);
+      return source.call(this, s);
+    };
+    for (const proto of [OscillatorNode.prototype, AudioBufferSourceNode.prototype]) {
+      const start = proto.start;
+      proto.start = function (this: AudioScheduledSourceNode, ...args: [number?]) {
+        if (micro.has(this.context) && document.querySelector('[aria-label^="Parar "]')) log.n++;
+        start.apply(this as never, args);
+      };
+    }
+    Object.assign(window, { sonidos: log });
+  });
+  const sonidos = (): Promise<number> => page.evaluate(() => (window as unknown as { sonidos: { n: number } }).sonidos.n);
+  await page.goto('/');
+  await abrirTodo(page);
+  await page.getByRole('button', { name: 'Activar micro' }).click();
+  const oir = page.getByRole('button', { name: 'Oir D Mayor', exact: true });
+  const parar = page.getByRole('button', { name: 'Parar D Mayor', exact: true });
+  await expect(oir).toBeVisible({ timeout: 20000 });
+  const estadoCal = page.locator('#cal-estado');
+  await page.getByRole('button', { name: 'Calibrar' }).click();
+  await expect(estadoCal).toContainText('Silencio');
+
+  await oir.tap();
+  await expect(estadoCal).toHaveText('Calibracion en pausa mientras suena la escala.');
+  // Se pulsan por evento para no gastar en desplazamientos los 2 s de preescucha.
+  await page.locator('#grabar-melodia').dispatchEvent('click');
+  expect(await sonidos()).toBe(0);
+  await page.locator('#pads .pad').first().dispatchEvent('pointerdown');
+  expect(await sonidos()).toBeGreaterThan(0);
+  await page.screenshot({ path: 'artifacts/preescucha-pads.png' });
+  // El micro falso canta una nota cada 0,65 s: en este tiempo habria grabado al menos una.
+  await page.waitForTimeout(1000);
+  await expect(parar).toBeVisible();
+  await page.locator('#grabar-melodia').dispatchEvent('click');
+  await expect(page.locator('#estado-sugerencia')).toContainText('No se detectaron notas');
+
+  await expect(oir).toBeVisible();
+  await expect(estadoCal).toContainText('Silencio');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+});

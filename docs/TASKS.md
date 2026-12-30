@@ -12,7 +12,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Selector de dispositivo de entrada y restricciones de getUserMedia (sin AGC, sin supresion de ruido, sin cancelacion de eco)
 
 ## Fase 1. Pitch a notas
-- [ ] AUDIT: durante la preescucha de escalas (src/main.ts, `voicePaused`) la voz ya no suena ni sale por MIDI, pero la grabacion de "Sugerir acordes" (`chordSuggest.noteOn`) y la calibracion (`setup.feed`) siguen recibiendo lo que oye el micro, y los pads tactiles con destino interno callan porque `engine.preview` depende de `setSound`. Ignorar esas entradas en la pausa y separar el silencio de la voz del de los pads; tests y e2e 375x812
+- [x] AUDIT: durante la preescucha de escalas (src/main.ts, `voicePaused`) la voz ya no suena ni sale por MIDI, pero la grabacion de "Sugerir acordes" (`chordSuggest.noteOn`) y la calibracion (`setup.feed`) siguen recibiendo lo que oye el micro, y los pads tactiles con destino interno callan porque `engine.preview` depende de `setSound`. Ignorar esas entradas en la pausa y separar el silencio de la voz del de los pads; tests y e2e 375x812
 - [x] Detector de pitch (YIN o MPM) en el worklet, con test contra fixtures (error < 10 cents en senos)
 - [x] Segmentacion de notas: note on/off con histeresis y umbral de nivel
 - [x] Cuantizacion a escala y tonalidad (todas las escalas de SPEC.md)

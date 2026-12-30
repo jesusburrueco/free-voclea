@@ -173,16 +173,23 @@ if (app) {
   // Se eligio otra entrada con el micro activo: su calibracion se aplica al reactivarlo.
   let inputChangedWhileActive = false;
   let midi: MidiOutput | null = null;
-  // Mientras suena una preescucha el micro puede oirla: nada de lo que capte debe sonar ni salir por MIDI.
+  // Mientras suena una preescucha el micro puede oirla: nada de lo que capte debe sonar, salir por MIDI,
+  // grabarse ni medirse. Los pads tactiles no dependen del micro y siguen sonando.
   let voicePaused = false;
   let resumeTimer: ReturnType<typeof setTimeout> | undefined;
-  // Unico sitio que activa el sinte interno: nunca suena durante una preescucha, o el micro lo realimentaria.
-  const applySound = (): void => engine?.setSound(!voicePaused && (sound?.checked ?? true));
+  // Unico sitio que activa el sinte interno: la voz nunca suena durante una preescucha, o el micro la realimentaria.
+  const applySound = (): void => {
+    engine?.setVoicePaused(voicePaused);
+    engine?.setSound(sound?.checked ?? true);
+  };
   const pauseVoice = (): void => {
     clearTimeout(resumeTimer);
     voicePaused = true;
     applySound();
     midi?.setVoicePaused(true);
+    setup.setPaused(true);
+    // La nota que se estaba grabando acaba aqui; la pausa cuenta como silencio.
+    if (heldNote !== null) chordSuggest.noteOff(heldNote);
   };
   const resumeVoice = (): void => {
     clearTimeout(resumeTimer);
@@ -190,6 +197,7 @@ if (app) {
       voicePaused = false;
       applySound();
       midi?.setVoicePaused(false);
+      setup.setPaused(false);
       // Los CC descartados en la pausa se dan por enviados: olvidarlos para que salga el valor actual.
       cc.setConfig(panel.state().cc);
     }, PREVIEW_GUARD * 1000);
@@ -473,8 +481,9 @@ if (app) {
             wheel.update(((near.note % 12) + 12) % 12, near.cents, inScale);
           } else wheel.update(null, 0, inScale);
           for (const ev of events ?? []) {
-            if (ev.type === 'on') chordSuggest.noteOn(ev.note);
-            else chordSuggest.noteOff(ev.note);
+            if (ev.type === 'on') {
+              if (!voicePaused) chordSuggest.noteOn(ev.note);
+            } else chordSuggest.noteOff(ev.note);
             if (ev.type === 'on') {
               heldNote = ev.note;
               keyboard.setActive(((ev.note % 12) + 12) % 12);
@@ -500,7 +509,7 @@ if (app) {
           panel.setCcLevels(cc.levels());
           status.dataset['activo'] = '1';
           delete status.dataset['error'];
-        }, input || undefined, { onHit: triggers.onHit, onExample: triggers.onExample }, (state) => {
+        }, input || undefined, { onHit: triggers.onHit, onExample: (slot, vec) => { if (!voicePaused) triggers.onExample(slot, vec); } }, (state) => {
           const notice = contextNotice(state);
           if (reanudar) reanudar.hidden = !notice;
           if (notice) status.textContent = notice.message;

@@ -24,12 +24,18 @@ interface Deps {
   reload?: () => void;
 }
 
+export interface SetupPanel {
+  feed(frame: CalibrationFrame): void;
+  /** Detiene la calibracion en curso mientras el micro oye algo que no es la voz; al seguir repite el paso. */
+  setPaused(on: boolean): void;
+}
+
 function makeStore(): ProfileStore {
   return typeof indexedDB === 'undefined' ? new MemoryProfileStore() : new IdbProfileStore();
 }
 
 /** Perfiles guardados (IndexedDB, exportar e importar JSON) y calibracion guiada del micro y del rango vocal. */
-export function mountSetup(host: HTMLElement, deps: Deps): { feed(frame: CalibrationFrame): void } {
+export function mountSetup(host: HTMLElement, deps: Deps): SetupPanel {
   const store = makeStore();
   host.innerHTML = `
     <h3>Calibracion</h3>
@@ -59,11 +65,20 @@ export function mountSetup(host: HTMLElement, deps: Deps): { feed(frame: Calibra
   let step: number | null = null;
   let frames: Record<CalibrationStep, CalibrationFrame[]> = { silencio: [], grave: [], agudo: [] };
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let paused = false;
 
+  /** Empieza (o repite desde cero) el paso actual; en pausa solo avisa. */
+  const runStep = (): void => {
+    clearTimeout(timer);
+    const s = step === null ? undefined : CALIBRATION_STEPS[step];
+    if (!s) return;
+    frames[s.id] = [];
+    calStatus.textContent = paused ? 'Calibracion en pausa mientras suena la escala.' : s.text;
+    if (!paused) timer = setTimeout(advance, STEP_MS);
+  };
   const advance = (): void => {
     step = step === null ? 0 : step + 1;
-    const s = CALIBRATION_STEPS[step];
-    if (!s) {
+    if (!CALIBRATION_STEPS[step]) {
       const r = finishCalibration(frames);
       step = null;
       calBtn.disabled = false;
@@ -73,8 +88,7 @@ export function mountSetup(host: HTMLElement, deps: Deps): { feed(frame: Calibra
       deps.onCalibrated(r);
       return;
     }
-    calStatus.textContent = s.text;
-    timer = setTimeout(advance, STEP_MS);
+    runStep();
   };
   calBtn.addEventListener('click', () => {
     if (!deps.active()) {
@@ -177,7 +191,13 @@ export function mountSetup(host: HTMLElement, deps: Deps): { feed(frame: Calibra
   });
 
   return {
+    setPaused(on) {
+      if (on === paused) return;
+      paused = on;
+      runStep();
+    },
     feed(frame) {
+      if (paused) return;
       const s = step === null ? undefined : CALIBRATION_STEPS[step];
       if (s) frames[s.id].push(frame);
     },
