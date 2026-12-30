@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-30 09:12
+- Tarea: Fase 1 "AUDIT: durante la preescucha de escalas" (grabacion de acordes, calibracion y pads internos).
+- Hecho: `engine.setVoicePaused` calla notas y golpes del micro aparte de `setSound`, asi los pads internos suenan en la preescucha. En la pausa src/main.ts no graba notas en "Sugerir acordes" (la nota viva se cierra y la pausa cuenta como silencio) ni guarda ejemplos de triggers (anadido, mismo problema). `setup.setPaused` detiene la calibracion, avisa y al seguir repite entero el paso interrumpido. Ayuda actualizada.
+- Verificacion: build, test (279, 3 nuevos en test/setup-pausa.test.ts), lint y e2e (42, 1 nuevo, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. El e2e nuevo falla si se quita el arreglo de los pads o el de la grabacion. El filtro de ejemplos de triggers no tiene test propio. Captura: artifacts/preescucha-pads.png.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: backlog sin `[ ]`; la proxima sesion debe anadir tarea segun SPEC.md. Candidata: borrar todo el banco de triggers de una vez (SPEC.md 3). Probar la preescucha en un iPhone real.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-29 13:00
 - Tarea: auditoria semanal (diff de 7 dias, 10 commits: seguidores de vocal en CC, lista de escalas sugeridas, preescucha sin eco por MIDI).
 - Hallazgos: activar el micro o pulsar "Sonido interno" con una preescucha sonando reactivaba el sinte de la voz, que sonaba con lo que oia el micro (posible realimentacion); al acabar volvia 0,4 s antes que el MIDI. Corregido.
