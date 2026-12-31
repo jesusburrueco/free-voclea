@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2026-12-31 09:07
+- Tarea: backlog sin `[ ]`; se anade en Fase 2 "Borrar todo el banco de triggers" (SPEC.md 3, candidata de la sesion anterior) y se completa.
+- Hecho: boton "Borrar todos los ejemplos" al final de Beatbox, con confirmacion en la propia pagina (Si, borrar todo / Cancelar). Vacia los ejemplos de todos los sonidos, el clasificador y la grabacion en curso; conserva nombre, nota, voz, destino y velocidad. Desactivado si no hay ejemplos. `clearExamples` y `countExamples` en src/beat/slots.ts. Ayuda actualizada.
+- Verificacion: build, test (284, 5 nuevos en test/triggers-borrar-todo.test.ts), lint y e2e (43, 1 nuevo, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura: artifacts/triggers-borrar-todo.png.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: backlog sin `[ ]`; la proxima sesion debe anadir tarea segun SPEC.md. Probar en movil real (iOS y Android).
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-30 09:12
 - Tarea: Fase 1 "AUDIT: durante la preescucha de escalas" (grabacion de acordes, calibracion y pads internos).
 - Hecho: `engine.setVoicePaused` calla notas y golpes del micro aparte de `setSound`, asi los pads internos suenan en la preescucha. En la pausa src/main.ts no graba notas en "Sugerir acordes" (la nota viva se cierra y la pausa cuenta como silencio) ni guarda ejemplos de triggers (anadido, mismo problema). `setup.setPaused` detiene la calibracion, avisa y al seguir repite entero el paso interrumpido. Ayuda actualizada.
