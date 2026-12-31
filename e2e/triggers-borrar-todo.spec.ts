@@ -23,7 +23,8 @@ test('se borran de una vez los ejemplos de todos los sonidos tras confirmar', as
   await expect(borrar).toBeHidden();
   for (const b of [si, cancelar]) expect((await b.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-  await page.locator('#triggers').screenshot({ path: 'artifacts/triggers-borrar-todo.png' });
+  await si.evaluate((b) => b.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: 'artifacts/triggers-borrar-todo.png' });
   await cancelar.tap();
   await expect(luces).toHaveCount(6);
 
