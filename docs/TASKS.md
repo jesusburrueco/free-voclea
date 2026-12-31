@@ -44,6 +44,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Hasta 8 triggers (1/2): logica pura para anadir y quitar slots (minimo 4, maximo 8, SPEC.md 3) con valores por defecto propios para los nuevos y saneado de perfiles con mas de 4 slots, con tests
 - [x] Hasta 8 triggers (2/2): botones Anadir trigger y Quitar en la pestana Triggers, motor y kit con el numero variable de slots y guardado en perfil, e2e 375x812
 - [x] Ejemplos por trigger (SPEC.md 3): maximo 12 ejemplos por sonido (antes 20, se conservan los 12 mas recientes) y fila de 12 indicadores por sonido que se iluminan con cada ejemplo, con tests y e2e 375x812
+- [x] Borrar todo el banco de triggers (SPEC.md 3): boton que borra de una vez los ejemplos de todos los sonidos tras confirmar, conservando nombre, nota, voz y destino, con tests y e2e 375x812
 
 ## Fase 3. Acordes y control expresivo
 - [x] AUDIT: src/ui/output-panel.ts lee los campos numericos de melodia y acordes (octava, transposicion, rango, canales, octavas del bajo) con `Number(value)`: un campo vacio o no numerico se lee como 0 (canal 0 pasa a 1, rango 0 recorta casi todo). Conservar el valor anterior como ya hacen los de CC (`nOr`); test jsdom

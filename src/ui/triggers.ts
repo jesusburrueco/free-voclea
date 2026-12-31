@@ -15,6 +15,8 @@ import {
   armedAfterRemove,
   clampChannel,
   clampNote,
+  clearExamples,
+  countExamples,
   defaultSettings,
   hitMayOverwriteStatus,
   removeSlot,
@@ -78,7 +80,13 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
     <p id="trig-estado" aria-live="polite"></p>
     <div id="trig-slots"></div>
     <button type="button" id="trig-anadir">Anadir trigger</button>
-    <p id="trig-cuenta"></p>`;
+    <p id="trig-cuenta"></p>
+    <button type="button" id="trig-borrar-todo">Borrar todos los ejemplos</button>
+    <div id="trig-confirmar" role="group" aria-labelledby="trig-pregunta" hidden>
+      <p id="trig-pregunta"></p>
+      <button type="button" id="trig-borrar-si">Si, borrar todo</button>
+      <button type="button" id="trig-borrar-no">Cancelar</button>
+    </div>`;
   const q = <T extends HTMLElement>(sel: string): T => host.querySelector<T>(sel) as T;
   const on = q<HTMLInputElement>('#trig-on');
   const sens = q<HTMLInputElement>('#trig-sens');
@@ -87,6 +95,12 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
   const list = q<HTMLDivElement>('#trig-slots');
   const addBtn = q<HTMLButtonElement>('#trig-anadir');
   const countText = q<HTMLParagraphElement>('#trig-cuenta');
+  const clearBtn = q<HTMLButtonElement>('#trig-borrar-todo');
+  const confirmBox = q<HTMLDivElement>('#trig-confirmar');
+  const confirmText = q<HTMLParagraphElement>('#trig-pregunta');
+  const confirmYes = q<HTMLButtonElement>('#trig-borrar-si');
+  const confirmNo = q<HTMLButtonElement>('#trig-borrar-no');
+  let confirming = false;
   on.checked = state.settings.enabled;
   sens.value = String(state.settings.sensitivity);
   chan.value = String(state.settings.channel);
@@ -229,6 +243,12 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
     });
     addBtn.disabled = state.slots.length >= MAX_SLOTS;
     countText.textContent = `${state.slots.length} de ${MAX_SLOTS} triggers (minimo ${MIN_SLOTS}).`;
+    const total = countExamples(state.slots);
+    if (total === 0) confirming = false;
+    clearBtn.disabled = total === 0;
+    clearBtn.hidden = confirming;
+    confirmBox.hidden = !confirming;
+    confirmText.textContent = `Se borraran los ejemplos de todos los sonidos (${total}). Los nombres, notas y voces se conservan.`;
   };
   addBtn.addEventListener('click', () => {
     const i = addSlot(state.slots);
@@ -237,6 +257,28 @@ export function mountTriggers(host: HTMLElement, deps: Deps) {
     syncEngine();
     render();
     list.querySelector<HTMLInputElement>(`[aria-label="Nombre del sonido ${i + 1}"]`)?.focus();
+  });
+  clearBtn.addEventListener('click', () => {
+    confirming = true;
+    render();
+    confirmNo.focus();
+  });
+  confirmNo.addEventListener('click', () => {
+    confirming = false;
+    render();
+    clearBtn.focus();
+  });
+  confirmYes.addEventListener('click', () => {
+    clearExamples(state.slots);
+    armed = null;
+    collected = 0;
+    confirming = false;
+    status.textContent = 'Ejemplos borrados. Graba de nuevo cada sonido.';
+    holdUntil = performance.now() + READY_HOLD_MS;
+    save();
+    syncEngine();
+    render();
+    list.querySelector<HTMLButtonElement>('[data-f="rec"]')?.focus();
   });
   render();
 

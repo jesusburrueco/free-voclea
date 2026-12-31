@@ -127,6 +127,16 @@ export function addExample(slots: Slot[], slot: number, vec: number[]): void {
   if (s.examples.length > MAX_EXAMPLES_PER_SLOT) s.examples.shift();
 }
 
+/** Numero total de ejemplos guardados en el banco. */
+export function countExamples(slots: readonly Slot[]): number {
+  return slots.reduce((n, s) => n + s.examples.length, 0);
+}
+
+/** Borra los ejemplos de todos los sonidos; conserva nombre, nota, voz, destino y velocidad. */
+export function clearExamples(slots: Slot[]): void {
+  for (const s of slots) s.examples = [];
+}
+
 /** Estado de los indicadores de ejemplos de un sonido: uno por hueco, encendido si hay ejemplo. */
 export function exampleLights(count: number): boolean[] {
   const n = Number.isFinite(count) ? Math.max(0, Math.min(MAX_EXAMPLES_PER_SLOT, Math.floor(count))) : 0;
