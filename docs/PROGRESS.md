@@ -10,6 +10,14 @@ Formato por sesion (la mas reciente arriba, maximo 8 lineas):
 - Siguiente:
 - Bloqueos:
 
+## 2027-01-01 09:07
+- Tarea: backlog sin `[ ]`; se anade en Fase 3 "Aperturas de acorde" (SPEC.md 4, voicings: solo habia Cerrada y Abierta) y se completa.
+- Hecho: `VOICINGS` en src/audio/chords.ts con Muy abierta (`wide`: segunda nota una octava arriba y la mas grave una abajo) y Agrupada (`cluster`: anade la segunda de la escala junto a la raiz). Se combinan con inversion, variantes y bajo. Selector con pista en la pestana Acordes, saneado retrocompatible y guardado en perfil. Ayuda y SPEC.md actualizadas.
+- Verificacion: build, test (286, 2 nuevos en test/chords.test.ts), lint y e2e (44, 1 nuevo con micro falso, en dos mitades en paralelo) ok con CHROMIUM_PATH=/opt/pw-browsers/chromium. Captura: artifacts/apertura-acordes.png.
+- Preview Vercel: produccion no comprobada (red, proxy 403).
+- Siguiente: backlog sin `[ ]`; la proxima sesion debe anadir tarea segun SPEC.md. Probar en movil real (iOS y Android) y escuchar las aperturas nuevas: el timbre no se ha valorado de oido.
+- Bloqueos: ninguno. Se trabajo en claude/dev segun la tarea programada.
+
 ## 2026-12-31 09:07
 - Tarea: backlog sin `[ ]`; se anade en Fase 2 "Borrar todo el banco de triggers" (SPEC.md 3, candidata de la sesion anterior) y se completa.
 - Hecho: boton "Borrar todos los ejemplos" al final de Beatbox, con confirmacion en la propia pagina (Si, borrar todo / Cancelar). Vacia los ejemplos de todos los sonidos, el clasificador y la grabacion en curso; conserva nombre, nota, voz, destino y velocidad. Desactivado si no hay ejemplos. `clearExamples` y `countExamples` en src/beat/slots.ts. Ayuda actualizada.
