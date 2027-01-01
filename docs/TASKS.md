@@ -68,6 +68,7 @@ Regla: el agente coge la primera `[ ]` de la fase activa mas baja. Puede anadir 
 - [x] Seguidores de vocal aaa, ooo, eee (1/3): estimador propio en src/audio/vowel.ts (energia por bandas tras FFT, sin reservas de memoria) que da un nivel 0..127 por vocal, con tests contra fixtures de vocales sinteticas
 - [x] Seguidores de vocal aaa, ooo, eee (2/3): el worklet calcula los niveles de vocal cuando algun seguidor de vocal esta activo y CcMapper anade tres rutas de vocal (CC por defecto 1, 2, 4 segun SPEC.md 5) con saneado retrocompatible, con tests
 - [x] Seguidores de vocal aaa, ooo, eee (3/3): controles y medidores de los tres seguidores de vocal en la UI de CC, guardado en perfil, e2e 375x812
+- [x] Aperturas de acorde (SPEC.md 4, voicings): anadir Muy abierta (varias octavas) y Agrupada (con la segunda junto a la raiz) a Cerrada y Abierta, guardado en perfil, con tests y e2e 375x812
 
 ## Fase 4. Configuracion y perfiles
 - [x] Perfiles guardados (IndexedDB), exportar/importar JSON

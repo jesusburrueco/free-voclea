@@ -1,4 +1,4 @@
-import { buildChord, defaultChordOptions, type ChordOptions } from './chords';
+import { VOICINGS, buildChord, defaultChordOptions, type ChordOptions } from './chords';
 import type { NoteEvent } from './segmenter';
 
 export interface OutputSettings {
@@ -64,7 +64,7 @@ export function sanitizeOutputSettings(raw: Partial<OutputSettings> | null | und
         return x === 'seventh' || x === 'sus2' || x === 'sus4' || x === 'auto' ? x : v;
       }),
       inversion: c.inversion === 1 || c.inversion === 2 ? c.inversion : 0,
-      voicing: c.voicing === 'open' ? 'open' : 'close',
+      voicing: VOICINGS.find((v) => v.id === c.voicing)?.id ?? 'close',
       bass: c.bass === 'follow' || c.bass === 'fixed' ? c.bass : 'off',
       bassOctaves: clamp(c.bassOctaves ?? 1, 1, 4),
     },

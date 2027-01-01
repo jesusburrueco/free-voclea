@@ -51,6 +51,9 @@ describe('OutputRouter', () => {
     expect(s.melodyChannel).toBe(1);
     expect(s.chord.variants.slice(0, 3)).toEqual(['seventh', 'auto', 'auto']);
     expect(s.chord.voicing).toBe('close');
+    for (const voicing of ['close', 'open', 'wide', 'cluster'] as const) {
+      expect(sanitizeOutputSettings({ chord: { voicing } as never }).chord.voicing).toBe(voicing);
+    }
     expect(s.chord.inversion).toBe(2);
     expect(s.chord.mapping).toBe('triads');
   });

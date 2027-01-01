@@ -181,7 +181,7 @@ Convenciones:
 
 ### Voicings
 - Que hace: presets que cambian como se reparten las notas. Documentados: Spread (abre notas en varias octavas), Cluster, Block. Otros nombres: sin fuente.
-- Parametros configurables y rangos: preset de voicing.
+- Parametros configurables y rangos: preset de voicing. Decision propia: Cerrada, Abierta, Muy abierta (reparte en varias octavas) y Agrupada (anade la segunda de la escala junto a la raiz).
 - Equivalente web y limitaciones: ninguna.
 - Fuente: [F2], [F8], [F9]
 - Tarea(s): Fase 3 "Modo acordes".

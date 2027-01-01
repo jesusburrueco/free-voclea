@@ -2,7 +2,15 @@ import { SCALES, getScale, type Scale } from '../scales';
 
 /** 'auto' = triada. */
 export type ChordVariant = 'auto' | 'seventh' | 'sus2' | 'sus4';
-export type Voicing = 'close' | 'open';
+/** Reparto de las notas del acorde (nombres y definicion propios). */
+export type Voicing = 'close' | 'open' | 'wide' | 'cluster';
+
+export const VOICINGS: readonly { id: Voicing; name: string }[] = [
+  { id: 'close', name: 'Cerrada' },
+  { id: 'open', name: 'Abierta' },
+  { id: 'wide', name: 'Muy abierta' },
+  { id: 'cluster', name: 'Agrupada' },
+];
 /** Como se elige el acorde para cada nota cantada. Pop y Pop avanzado solo cambian algo en Mayor y Menor natural. */
 export type ChordMapping = 'triads' | 'pop' | 'popPlus';
 
@@ -42,6 +50,10 @@ export interface ChordOptions {
   variants: readonly ChordVariant[];
   /** 0 = estado fundamental, 1 y 2 = inversiones. */
   inversion: 0 | 1 | 2;
+  /**
+   * 'close' notas seguidas; 'open' sube una octava la segunda nota; 'wide' ademas baja una octava la mas grave;
+   * 'cluster' anade la segunda de la escala sobre la raiz, con las notas juntas.
+   */
   voicing: Voicing;
   /** 'off' sin bajo, 'follow' una octava bajo la raiz, 'fixed' en la octava 2 (36..47). */
   bass: 'off' | 'follow' | 'fixed';
@@ -105,15 +117,20 @@ export function buildChord(note: number, tonic: number, scaleId: string, opts: C
   const diff = degree - sung.degree;
   const root = diff > 0 ? scaleStep(sung.root, tonic, intervals, diff - 7) : scaleStep(sung.root, tonic, intervals, diff);
   const variant = opts.variants[degree] ?? 'auto';
-  const steps = CHORD_STEPS[variant];
+  const base = CHORD_STEPS[variant];
+  const steps = opts.voicing === 'cluster' ? [...new Set([...base, 1])] : base;
   let notes = steps.map((s) => scaleStep(root, tonic, intervals, s)).sort((a, b) => a - b);
   for (let i = 0; i < Math.min(opts.inversion, notes.length - 1); i++) {
     const low = notes.shift();
     if (low !== undefined) notes.push(low + 12);
   }
-  if (opts.voicing === 'open' && notes.length >= 3) {
+  if ((opts.voicing === 'open' || opts.voicing === 'wide') && notes.length >= 3) {
     const mid = notes.splice(1, 1)[0];
     if (mid !== undefined) notes.push(mid + 12);
+  }
+  if (opts.voicing === 'wide') {
+    const low = notes.shift();
+    if (low !== undefined) notes.unshift(low - 12);
   }
   if (opts.bass === 'follow') notes.unshift(root - 12 * Math.min(4, Math.max(1, Math.round(opts.bassOctaves || 1))));
   else if (opts.bass === 'fixed') notes.unshift(36 + (((root % 12) + 12) % 12));

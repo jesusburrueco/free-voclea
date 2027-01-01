@@ -23,6 +23,21 @@ describe('acordes diatonicos', () => {
     expect(buildChord(60, 0, 'major', opts({ inversion: 2 }))).toEqual([67, 72, 76]);
     expect(buildChord(60, 0, 'major', opts({ voicing: 'open' }))).toEqual([60, 67, 76]);
   });
+  it('apertura muy abierta: reparte el acorde en varias octavas sin cambiar sus notas', () => {
+    expect(buildChord(60, 0, 'major', opts({ voicing: 'wide' }))).toEqual([48, 67, 76]);
+    expect(buildChord(60, 0, 'major', opts({ voicing: 'wide', inversion: 1 }))).toEqual([52, 72, 79]);
+    const v = opts({ voicing: 'wide', variants: ['seventh', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto'] });
+    expect(buildChord(60, 0, 'major', v)).toEqual([48, 67, 71, 76]);
+    // El bajo una octava por debajo coincide con la raiz bajada: no se duplica.
+    expect(buildChord(60, 0, 'major', opts({ voicing: 'wide', bass: 'follow' }))).toEqual([48, 67, 76]);
+  });
+  it('apertura agrupada: anade la segunda de la escala junto a la raiz', () => {
+    expect(buildChord(60, 0, 'major', opts({ voicing: 'cluster' }))).toEqual([60, 62, 64, 67]);
+    expect(buildChord(64, 0, 'major', opts({ voicing: 'cluster' }))).toEqual([64, 65, 67, 71]);
+    expect(buildChord(60, 0, 'major', opts({ voicing: 'cluster', inversion: 1 }))).toEqual([62, 64, 67, 72]);
+    const sus2 = opts({ voicing: 'cluster', variants: ['sus2', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto'] });
+    expect(buildChord(60, 0, 'major', sus2)).toEqual([60, 62, 67]);
+  });
   it('bajo siguiendo la octava o fijo', () => {
     expect(buildChord(60, 0, 'major', opts({ bass: 'follow' }))).toEqual([48, 60, 64, 67]);
     expect(buildChord(62, 0, 'major', opts({ bass: 'fixed' }))).toEqual([38, 62, 65, 69]);

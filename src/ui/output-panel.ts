@@ -1,4 +1,4 @@
-import { CHORD_MAPPINGS, CHORD_VARIANTS, type ChordMapping, type ChordVariant } from '../audio/chords';
+import { CHORD_MAPPINGS, CHORD_VARIANTS, VOICINGS, type ChordMapping, type ChordVariant, type Voicing } from '../audio/chords';
 import { CC_FOLLOWERS, MAX_SMOOTHING, VOWEL_FOLLOWERS, allFollowers, sanitizeCcSettings, type CcFollower, type CcLevels, type CcRoute, type CcSettings } from '../audio/cc';
 import { sanitizeOutputSettings, type OutputSettings } from '../audio/router';
 import { SYNTH_PRESETS } from '../audio/synth';
@@ -20,6 +20,7 @@ export interface PanelState {
 
 const presetOptions = SYNTH_PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
 const mappingOptions = CHORD_MAPPINGS.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+const voicingOptions = VOICINGS.map((v) => `<option value="${v.id}">${v.name}</option>`).join('');
 const variantOptions = CHORD_VARIANTS.map((v) => `<option value="${v.id}">${v.name}</option>`).join('');
 
 function load(): PanelState {
@@ -124,7 +125,8 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
     <label for="o-inv">Inversion</label>
     <select id="o-inv"><option value="0">Fundamental</option><option value="1">Primera</option><option value="2">Segunda</option></select>
     <label for="o-ap">Apertura</label>
-    <select id="o-ap"><option value="close">Cerrada</option><option value="open">Abierta</option></select>
+    <select id="o-ap" aria-describedby="o-ap-pista">${voicingOptions}</select>
+    <p id="o-ap-pista" class="pista">Muy abierta reparte el acorde en varias octavas. Agrupada anade la segunda junto a la raiz.</p>
     <label for="o-bajo">Bajo</label>
     <select id="o-bajo"><option value="off">Sin bajo</option><option value="follow">Una octava bajo la raiz</option><option value="fixed">Octava fija</option></select>
     ${num('Octavas del bajo bajo la raiz', 'o-bajo-oct', 1, 4)}
@@ -213,7 +215,7 @@ export function mountOutputPanel(hosts: PanelHosts, onChange: (state: PanelState
       chord: {
         mapping: el<HTMLSelectElement>('o-mapeo').value as ChordMapping,
         inversion: Number(el<HTMLSelectElement>('o-inv').value) as 0 | 1 | 2,
-        voicing: el<HTMLSelectElement>('o-ap').value as 'close' | 'open',
+        voicing: el<HTMLSelectElement>('o-ap').value as Voicing,
         bass: el<HTMLSelectElement>('o-bajo').value as 'off' | 'follow' | 'fixed',
         bassOctaves: nOr('o-bajo-oct', o.chord.bassOctaves),
         variants: DEGREES.map((_, i) => el<HTMLSelectElement>(`o-grado-${i}`).value as ChordVariant),
